@@ -63,7 +63,7 @@ export class UploadFileMiddleware implements Middleware {
       const footer = Buffer.alloc(endMarker.length);
       const image = await open(file.path);
       try {
-        await image.read(header);
+        await image.read(header, 0, header.length, 0);
         await image.read(footer, 0, footer.length, file.size - footer.length);
       } finally {
         await image.close();

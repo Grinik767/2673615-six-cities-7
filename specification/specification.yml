@@ -58,31 +58,46 @@ paths:
       summary: Авторизация пользователя
       operationId: loginUser
       description: Авторизует пользователя на основе логина и пароля.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/loginUser'
       responses:
         '200':
-          description: Пользователь авторизован.
+          description: Объект пользователя и токен доступа.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/loggedUser'
+        '400':
+          $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
     get:
       tags: [users]
       summary: Проверка состояния пользователя
       operationId: checkUser
       description: Возвращает информацию об авторизованном пользователе.
+      security: [{bearerAuth: []}]
       responses:
         '200':
           description: Информация об авторизованном пользователе.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/user'
+        '401':
+          $ref: '#/components/responses/unauthorized'
 
-  /users/{userId}/avatar:
-    parameters:
-      - name: userId
-        in: path
-        required: true
-        description: Идентификатор пользователя.
-        schema:
-          $ref: '#/components/schemas/id'
+  /users/avatar:
     post:
       tags: [users]
       summary: Загрузка аватара пользователя
       operationId: uploadAvatar
-      description: Загружает аватар пользователя в формате .jpg или .png.
+      description: Загружает аватар текущего пользователя в формате .jpg или .png.
+      security: [{bearerAuth: []}]
       requestBody:
         required: true
         content:
@@ -101,6 +116,8 @@ paths:
                 $ref: '#/components/schemas/user'
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
         '404':
           description: Пользователь не найден.
           content:
@@ -119,6 +136,7 @@ paths:
       tags: [offers]
       summary: Список предложений по аренде
       operationId: getOffers
+      security: [{}, {bearerAuth: []}]
       description: |-
         Возвращает предложения по дате публикации по убыванию.
         По умолчанию возвращается не больше 60 предложений.
@@ -137,12 +155,16 @@ paths:
           $ref: '#/components/responses/offerList'
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
     post:
       tags: [offers]
       summary: Создание предложения по аренде
       operationId: createOffer
+      security: [{bearerAuth: []}]
       description: |-
         Создаёт предложение после проверки данных.
+        Автор определяется по токену.
         Количество комментариев рассчитывается автоматически.
         При ошибке валидации предложение не создаётся.
       requestBody:
@@ -160,12 +182,15 @@ paths:
                 $ref: '#/components/schemas/offer'
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
 
   /offers/premium:
     get:
       tags: [offers]
       summary: Премиальные предложения для города
       operationId: getPremiumOffers
+      security: [{}, {bearerAuth: []}]
       description: Возвращает не больше трёх предложений с isPremium = true по дате публикации по убыванию.
       parameters:
         - name: city
@@ -183,16 +208,21 @@ paths:
                 $ref: '#/components/schemas/premiumOfferList'
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
 
   /offers/favorites:
     get:
       tags: [favorites]
       summary: Список избранных предложений
       operationId: getFavoriteOffers
+      security: [{bearerAuth: []}]
       description: Возвращает все предложения, добавленные в избранное текущим пользователем.
       responses:
         '200':
           $ref: '#/components/responses/offerList'
+        '401':
+          $ref: '#/components/responses/unauthorized'
 
   /offers/{offerId}:
     parameters:
@@ -201,20 +231,24 @@ paths:
       tags: [offers]
       summary: Детальная информация о предложении
       operationId: getOffer
+      security: [{}, {bearerAuth: []}]
       description: Возвращает все поля предложения и количество комментариев. Сами комментарии не включены.
       responses:
         '200':
           $ref: '#/components/responses/offer'
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
         '404':
           $ref: '#/components/responses/offerNotFound'
     patch:
       tags: [offers]
       summary: Редактирование предложения по аренде
       operationId: updateOffer
+      security: [{bearerAuth: []}]
       description: |-
-        Обновляет переданные поля после валидации.
+        Автор предложения может обновить переданные поля после валидации.
         При ошибке валидации предложение не изменяется.
       requestBody:
         required: true
@@ -227,18 +261,27 @@ paths:
           $ref: '#/components/responses/offer'
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
+        '403':
+          $ref: '#/components/responses/offerAuthorRequired'
         '404':
           $ref: '#/components/responses/offerNotFound'
     delete:
       tags: [offers]
       summary: Удаление предложения по аренде
       operationId: deleteOffer
-      description: Удаляет предложение и все комментарии к нему.
+      security: [{bearerAuth: []}]
+      description: Автор предложения может удалить его вместе со всеми комментариями.
       responses:
         '204':
           description: Предложение и комментарии удалены. Тело ответа отсутствует.
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
+        '403':
+          $ref: '#/components/responses/offerAuthorRequired'
         '404':
           $ref: '#/components/responses/offerNotFound'
 
@@ -249,6 +292,7 @@ paths:
       tags: [comments]
       summary: Список комментариев к предложению
       operationId: getComments
+      security: [{}, {bearerAuth: []}]
       description: Возвращает не больше 50 последних комментариев по дате публикации по убыванию.
       responses:
         '200':
@@ -259,15 +303,18 @@ paths:
                 $ref: '#/components/schemas/commentList'
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
         '404':
           $ref: '#/components/responses/offerNotFound'
     post:
       tags: [comments]
       summary: Добавление комментария
       operationId: createComment
+      security: [{bearerAuth: []}]
       description: |-
         Создаёт комментарий после проверки данных. Дату публикации определяет сервер.
-        Автор передаётся в теле запроса как идентификатор пользователя.
+        Автор определяется по токену.
         Редактирование и удаление комментариев не предусмотрены.
       requestBody:
         required: true
@@ -284,6 +331,8 @@ paths:
                 $ref: '#/components/schemas/comment'
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
         '404':
           $ref: '#/components/responses/offerNotFound'
 
@@ -294,28 +343,40 @@ paths:
       tags: [favorites]
       summary: Добавление предложения в избранное
       operationId: addFavoriteOffer
+      security: [{bearerAuth: []}]
       description: Добавляет любое существующее предложение в избранное текущего пользователя.
       responses:
         '200':
           $ref: '#/components/responses/offer'
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
         '404':
           $ref: '#/components/responses/offerNotFound'
     delete:
       tags: [favorites]
       summary: Удаление предложения из избранного
       operationId: deleteFavoriteOffer
+      security: [{bearerAuth: []}]
       description: Удаляет предложение из избранного текущего пользователя.
       responses:
         '200':
           $ref: '#/components/responses/offer'
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
         '404':
           $ref: '#/components/responses/offerNotFound'
 
 components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
   parameters:
     offerId:
       name: offerId
@@ -326,6 +387,18 @@ components:
         $ref: '#/components/schemas/id'
 
   responses:
+    unauthorized:
+      description: Требуется действительный токен доступа или корректные данные для входа.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/error'
+    offerAuthorRequired:
+      description: Изменять и удалять предложение может только его автор.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/error'
     validationError:
       description: Ошибка валидации тела запроса, параметров пути или строки запроса.
       content:
@@ -403,6 +476,27 @@ components:
           example: secret123
         type:
           $ref: '#/components/schemas/userType'
+
+    loginUser:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          $ref: '#/components/schemas/createUser/properties/email'
+        password:
+          type: string
+          format: password
+          writeOnly: true
+
+    loggedUser:
+      allOf:
+        - $ref: '#/components/schemas/user'
+        - type: object
+          required: [token]
+          properties:
+            token:
+              type: string
+              description: JWT для заголовка Authorization.
 
     userType:
       type: string
@@ -508,7 +602,7 @@ components:
           $ref: '#/components/schemas/housingType'
         isFavorite:
           type: boolean
-          description: Принадлежность к списку избранных предложений пользователя.
+          description: Принадлежность к избранному текущего пользователя. Для запроса без авторизации всегда false.
           example: false
         publicationDate:
           type: string
@@ -612,12 +706,7 @@ components:
             - guests
             - price
             - amenities
-            - author
             - coordinates
-          properties:
-            author:
-              $ref: '#/components/schemas/id'
-              description: Идентификатор автора предложения.
 
     updateOffer:
       description: Передаются только изменяемые поля предложения. Все поля необязательные, но запрос не должен быть пустым.
@@ -638,8 +727,8 @@ components:
 
     createComment:
       type: object
-      description: Автор передаётся как идентификатор пользователя. Дата публикации определяется сервером и не передаётся в запросе.
-      required: [text, rating, author]
+      description: Автор определяется по токену. Дату публикации определяет сервер.
+      required: [text, rating]
       properties:
         text:
           type: string
@@ -651,9 +740,6 @@ components:
           minimum: 1
           maximum: 5
           example: 5
-        author:
-          $ref: '#/components/schemas/id'
-          description: Идентификатор автора комментария.
 
     comment:
       type: object

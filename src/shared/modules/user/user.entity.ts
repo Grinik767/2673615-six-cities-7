@@ -1,6 +1,7 @@
 import {defaultClasses, getModelForClass, modelOptions, prop, Ref} from '@typegoose/typegoose';
 import type {OfferEntity} from '../offer/offer.entity.js';
 import {Types} from 'mongoose';
+import {timingSafeEqual} from 'node:crypto';
 import {User} from '../../types/index.js';
 import {createSHA256} from '../../helpers/index.js';
 
@@ -32,6 +33,12 @@ export class UserEntity extends defaultClasses.TimeStamps implements User {
 
   public getPassword(): string {
     return this.password;
+  }
+
+  public verifyPassword(password: string, salt: string): boolean {
+    const storedHash = Buffer.from(this.getPassword(), 'utf8');
+    const passwordHash = Buffer.from(createSHA256(password, salt), 'utf8');
+    return storedHash.length === passwordHash.length && timingSafeEqual(storedHash, passwordHash);
   }
 }
 

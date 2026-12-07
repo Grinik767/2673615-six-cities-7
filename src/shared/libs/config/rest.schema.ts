@@ -11,6 +11,7 @@ export type RestSchema = {
   DB_USER: string;
   DB_PASSWORD: string;
   SALT: string;
+  JWT_SECRET: string;
   UPLOAD_DIRECTORY: string;
 };
 
@@ -61,6 +62,17 @@ export const configRestSchema: convict.Schema<RestSchema> = {
       }
     },
     env: 'SALT',
+    default: null,
+    sensitive: true,
+  },
+  JWT_SECRET: {
+    doc: 'Secret for signing JWT',
+    format: (value: unknown): void => {
+      if (typeof value !== 'string' || value.trim().length === 0) {
+        throw new Error('JWT_SECRET must be a non-empty string');
+      }
+    },
+    env: 'JWT_SECRET',
     default: null,
     sensitive: true,
   },
