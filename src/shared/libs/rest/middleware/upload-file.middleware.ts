@@ -1,20 +1,20 @@
 import {NextFunction, Request, Response} from 'express';
-import {randomUUID} from 'node:crypto';
 import {open, rename, rm} from 'node:fs/promises';
 import {join} from 'node:path';
+import {extension} from 'mime-types';
 import multer from 'multer';
+import {nanoid} from 'nanoid';
 import {StatusCodes} from 'http-status-codes';
+import {Logger} from '../../logger/index.js';
 import {HttpError} from '../errors/index.js';
 import {Middleware} from './middleware.interface.js';
 
 const IMAGE_FORMATS = {
   'image/png': {
-    extension: 'png',
     signature: Buffer.from('89504e470d0a1a0a', 'hex'),
     endMarker: Buffer.from('0000000049454e44ae426082', 'hex'),
   },
   'image/jpeg': {
-    extension: 'jpg',
     signature: Buffer.from('ffd8ff', 'hex'),
     endMarker: Buffer.from('ffd9', 'hex'),
   },
@@ -25,10 +25,10 @@ export const UPLOAD_PATH = '/upload';
 export class UploadFileMiddleware implements Middleware {
   private readonly upload;
 
-  constructor(uploadDirectory: string, fieldName: string) {
+  constructor(uploadDirectory: string, fieldName: string, private readonly logger: Logger) {
     const storage = multer.diskStorage({
       destination: uploadDirectory,
-      filename: (_req, _file, callback) => callback(null, `.${randomUUID()}`),
+      filename: (_req, _file, callback) => callback(null, `.${nanoid()}`),
     });
     this.upload = multer({storage}).single(fieldName);
   }
@@ -53,7 +53,11 @@ export class UploadFileMiddleware implements Middleware {
         throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Only JPEG and PNG images are supported');
       }
 
-      const {extension, signature, endMarker} = IMAGE_FORMATS[file.mimetype];
+      const {signature, endMarker} = IMAGE_FORMATS[file.mimetype];
+      const fileExtension = extension(file.mimetype);
+      if (!fileExtension) {
+        throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Unknown image extension');
+      }
       if (file.size <= signature.length + endMarker.length) {
         throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Incomplete JPEG or PNG image');
       }
@@ -71,15 +75,25 @@ export class UploadFileMiddleware implements Middleware {
         throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Only JPEG and PNG images are supported');
       }
 
-      const filename = `${file.filename.slice(1)}.${extension}`;
+      const filename = `${file.filename.slice(1)}.${fileExtension === 'jpeg' ? 'jpg' : fileExtension}`;
       const filepath = join(file.destination, filename);
       await rename(file.path, filepath);
       file.filename = filename;
       file.path = filepath;
     } catch (error) {
-      await rm(file.path, {force: true});
+      await this.removeFile(file.path);
       throw error;
     }
+
+    res.once('finish', () => {
+      if (res.statusCode >= StatusCodes.BAD_REQUEST) {
+        void this.removeFile(file.path);
+      }
+    });
     next();
+  }
+
+  private async removeFile(path: string): Promise<void> {
+    await rm(path, {force: true}).catch((error: Error) => this.logger.error('Failed to remove unused upload', error));
   }
 }

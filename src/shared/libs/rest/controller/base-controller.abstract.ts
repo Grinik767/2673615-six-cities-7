@@ -5,6 +5,7 @@ import asyncHandler from 'express-async-handler';
 import {Logger} from '../../logger/index.js';
 import {Controller} from './controller.interface.js';
 import {Route} from '../types/route.interface.js';
+import {HttpError} from '../errors/index.js';
 
 @injectable()
 export abstract class BaseController implements Controller {
@@ -36,5 +37,12 @@ export abstract class BaseController implements Controller {
 
   public noContent(res: Response): void {
     res.status(StatusCodes.NO_CONTENT).end();
+  }
+
+  protected requireDocument<T>(document: T | null, entityName: string): T {
+    if (document === null) {
+      throw new HttpError(StatusCodes.NOT_FOUND, `${entityName} not found`, this.constructor.name);
+    }
+    return document;
   }
 }

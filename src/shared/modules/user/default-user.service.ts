@@ -30,6 +30,10 @@ export class DefaultUserService implements UserService {
     return this.userModel.findById(id).exec();
   }
 
+  public async exists(id: string): Promise<boolean> {
+    return (await this.userModel.exists({_id: id})) !== null;
+  }
+
   public async findByEmail(email: string): Promise<DocumentType<UserEntity> | null> {
     return this.userModel.findOne({email}).exec();
   }
