@@ -1,18 +1,22 @@
-import {Amenity, City, Coordinates, HousingType, Offer} from '../../../types/index.js';
+import {IsMongoId} from 'class-validator';
+import {Amenity, City, Coordinates, HousingType} from '../../../types/index.js';
+import {OfferFieldsDto} from './offer-fields.dto.js';
 
-export class CreateOfferDto implements Omit<Offer, 'commentCount' | 'rating' | 'isFavorite'> {
-  public title!: string;
-  public description!: string;
-  public publicationDate!: Date;
-  public city!: City;
-  public previewImage!: string;
-  public images!: string[];
-  public isPremium!: boolean;
-  public housingType!: HousingType;
-  public rooms!: number;
-  public guests!: number;
-  public price!: number;
-  public amenities!: Amenity[];
+export class CreateOfferDto extends OfferFieldsDto {
+  declare public title: string;
+  declare public description: string;
+  declare public publicationDate: Date | string;
+  declare public city: City;
+  declare public previewImage: string;
+  declare public images: string[];
+  declare public isPremium: boolean;
+  declare public housingType: HousingType;
+  declare public rooms: number;
+  declare public guests: number;
+  declare public price: number;
+  declare public amenities: Amenity[];
+  declare public coordinates: Coordinates;
+
+  @IsMongoId()
   public author!: string;
-  public coordinates!: Coordinates;
 }
