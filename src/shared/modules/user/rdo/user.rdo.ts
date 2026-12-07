@@ -1,6 +1,8 @@
 import {Expose, Transform} from 'class-transformer';
 import {User} from '../../../types/index.js';
 
+export const DEFAULT_AVATAR_PATH = '/static/default-avatar.png';
+
 export class UserRdo {
   @Expose()
   public id!: string;
@@ -12,7 +14,7 @@ export class UserRdo {
   public email!: string;
 
   @Expose()
-  @Transform(({value}) => value ?? '/static/default-avatar.png')
+  @Transform(({value}) => value ?? DEFAULT_AVATAR_PATH)
   public avatar!: string;
 
   @Expose()

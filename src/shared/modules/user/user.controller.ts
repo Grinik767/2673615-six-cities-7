@@ -1,7 +1,11 @@
 import {inject, injectable} from 'inversify';
 import {Request, Response} from 'express';
 import {StatusCodes} from 'http-status-codes';
-import {BaseController, HttpError, HttpMethod} from '../../libs/rest/index.js';
+import {unlink} from 'node:fs/promises';
+import {
+  BaseController, HttpError, HttpMethod, UPLOAD_PATH, UploadFileMiddleware,
+  ValidateDtoMiddleware, ValidateObjectIdMiddleware,
+} from '../../libs/rest/index.js';
 import {Logger} from '../../libs/logger/index.js';
 import {Config, RestSchema} from '../../libs/config/index.js';
 import {Component} from '../../types/index.js';
@@ -10,6 +14,8 @@ import {UserService} from './user-service.interface.js';
 import {CreateUserRequest} from './create-user-request.type.js';
 import {LoginUserRequest} from './login-user-request.type.js';
 import {UserRdo} from './rdo/user.rdo.js';
+import {CreateUserDto} from './dto/create-user.dto.js';
+import {LoginUserDto} from './dto/login-user.dto.js';
 
 @injectable()
 export class UserController extends BaseController {
@@ -19,10 +25,28 @@ export class UserController extends BaseController {
     @inject(Component.Config) private readonly config: Config<RestSchema>,
   ) {
     super(logger);
-    this.addRoute({path: '/register', method: HttpMethod.Post, handler: this.create});
-    this.addRoute({path: '/login', method: HttpMethod.Post, handler: this.login});
+    this.addRoute({
+      path: '/register',
+      method: HttpMethod.Post,
+      handler: this.create,
+      middlewares: [new ValidateDtoMiddleware(CreateUserDto)],
+    });
+    this.addRoute({
+      path: '/login',
+      method: HttpMethod.Post,
+      handler: this.login,
+      middlewares: [new ValidateDtoMiddleware(LoginUserDto)],
+    });
     this.addRoute({path: '/login', method: HttpMethod.Get, handler: this.check});
-    this.addRoute({path: '/:userId/avatar', method: HttpMethod.Post, handler: this.uploadAvatar});
+    this.addRoute({
+      path: '/:userId/avatar',
+      method: HttpMethod.Post,
+      handler: this.uploadAvatar,
+      middlewares: [
+        new ValidateObjectIdMiddleware('userId'),
+        new UploadFileMiddleware(this.config.get('UPLOAD_DIRECTORY'), 'avatar'),
+      ],
+    });
   }
 
   public async create({body}: CreateUserRequest, res: Response): Promise<void> {
@@ -46,7 +70,22 @@ export class UserController extends BaseController {
     throw new HttpError(StatusCodes.NOT_IMPLEMENTED, 'Not implemented', 'UserController');
   }
 
-  public uploadAvatar(_req: Request, _res: Response): void {
-    throw new HttpError(StatusCodes.NOT_IMPLEMENTED, 'Not implemented', 'UserController');
+  public async uploadAvatar({params, file}: Request<{userId: string}>, res: Response): Promise<void> {
+    if (!file) {
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Avatar is required', 'UserController');
+    }
+
+    const updateUser = async () => {
+      const user = await this.userService.updateById(params.userId, {avatar: `${UPLOAD_PATH}/${file.filename}`});
+      if (!user) {
+        throw new HttpError(StatusCodes.NOT_FOUND, 'User not found', 'UserController');
+      }
+      return user;
+    };
+    const user = await updateUser().catch(async (error: unknown) => {
+      await unlink(file.path).catch((cleanupError: Error) => this.logger.error('Failed to remove unused avatar', cleanupError));
+      throw error;
+    });
+    this.ok(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
   }
 }

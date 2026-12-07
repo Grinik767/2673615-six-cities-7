@@ -1,8 +1,12 @@
 import {User} from './user.type.js';
 
-export type City = 'Paris' | 'Cologne' | 'Brussels' | 'Amsterdam' | 'Hamburg' | 'Dusseldorf';
-export type HousingType = 'apartment' | 'house' | 'room' | 'hotel';
-export type Amenity = 'Breakfast' | 'Air conditioning' | 'Laptop friendly workspace' | 'Baby seat' | 'Washer' | 'Towels' | 'Fridge';
+export const CITIES = ['Paris', 'Cologne', 'Brussels', 'Amsterdam', 'Hamburg', 'Dusseldorf'] as const;
+export const HOUSING_TYPES = ['apartment', 'house', 'room', 'hotel'] as const;
+export const AMENITIES = ['Breakfast', 'Air conditioning', 'Laptop friendly workspace', 'Baby seat', 'Washer', 'Towels', 'Fridge'] as const;
+
+export type City = typeof CITIES[number];
+export type HousingType = typeof HOUSING_TYPES[number];
+export type Amenity = typeof AMENITIES[number];
 export type Coordinates = {latitude: number; longitude: number};
 
 export type Offer = {

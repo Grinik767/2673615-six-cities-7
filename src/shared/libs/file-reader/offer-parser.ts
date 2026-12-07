@@ -1,8 +1,4 @@
-import {Amenity, City, HousingType, Offer} from '../../types/index.js';
-
-const cities: City[] = ['Paris', 'Cologne', 'Brussels', 'Amsterdam', 'Hamburg', 'Dusseldorf'];
-const housingTypes: HousingType[] = ['apartment', 'house', 'room', 'hotel'];
-const amenities: Amenity[] = ['Breakfast', 'Air conditioning', 'Laptop friendly workspace', 'Baby seat', 'Washer', 'Towels', 'Fridge'];
+import {AMENITIES as amenities, Amenity, CITIES as cities, City, HOUSING_TYPES as housingTypes, HousingType, Offer} from '../../types/index.js';
 
 function numberInRange(value: string, name: string, min: number, max: number, integer = false): number {
   const result = Number(value);

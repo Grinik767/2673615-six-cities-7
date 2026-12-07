@@ -1,12 +1,14 @@
 import {inject, injectable} from 'inversify';
 import express, {Express} from 'express';
 import {StatusCodes} from 'http-status-codes';
+import {fileURLToPath} from 'node:url';
 import {Config, RestSchema} from '../shared/libs/config/index.js';
 import {Logger} from '../shared/libs/logger/index.js';
 import {Component} from '../shared/types/index.js';
 import {DatabaseClient} from '../shared/libs/database-client/index.js';
 import {getMongoURI} from '../shared/helpers/index.js';
-import {Controller, ExceptionFilter, HttpError} from '../shared/libs/rest/index.js';
+import {Controller, ExceptionFilter, HttpError, UPLOAD_PATH} from '../shared/libs/rest/index.js';
+import {DEFAULT_AVATAR_PATH} from '../shared/modules/user/rdo/user.rdo.js';
 
 @injectable()
 export class RestApplication {
@@ -34,6 +36,10 @@ export class RestApplication {
 
   private initMiddleware(): void {
     this.server.use(express.json());
+    this.server.use(UPLOAD_PATH, express.static(this.config.get('UPLOAD_DIRECTORY')));
+    this.server.get(DEFAULT_AVATAR_PATH, (_req, res) => {
+      res.sendFile(fileURLToPath(new URL('../../markup/img/avatar.svg', import.meta.url)));
+    });
   }
 
   private initControllers(): void {

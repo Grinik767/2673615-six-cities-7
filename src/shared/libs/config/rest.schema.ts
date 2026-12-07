@@ -11,6 +11,7 @@ export type RestSchema = {
   DB_USER: string;
   DB_PASSWORD: string;
   SALT: string;
+  UPLOAD_DIRECTORY: string;
 };
 
 export const configRestSchema: convict.Schema<RestSchema> = {
@@ -62,5 +63,11 @@ export const configRestSchema: convict.Schema<RestSchema> = {
     env: 'SALT',
     default: null,
     sensitive: true,
+  },
+  UPLOAD_DIRECTORY: {
+    doc: 'Directory for uploaded files',
+    format: String,
+    env: 'UPLOAD_DIRECTORY',
+    default: 'upload',
   },
 };
