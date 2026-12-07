@@ -46,7 +46,7 @@ export class CommentController extends BaseController {
 
   public async create({params, body}: CreateCommentRequest, res: Response): Promise<void> {
     if (!await this.userService.findById(body.author)) {
-      throw new HttpError(StatusCodes.NOT_FOUND, 'User not found', 'CommentController');
+      throw new HttpError(StatusCodes.BAD_REQUEST, 'Comment author not found', 'CommentController');
     }
     const comment = await this.commentService.create({
       text: body.text,

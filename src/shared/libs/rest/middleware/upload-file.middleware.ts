@@ -1,14 +1,24 @@
 import {NextFunction, Request, Response} from 'express';
 import {randomUUID} from 'node:crypto';
-import {open, rename, unlink} from 'node:fs/promises';
+import {open, rename, rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import multer from 'multer';
 import {StatusCodes} from 'http-status-codes';
 import {HttpError} from '../errors/index.js';
 import {Middleware} from './middleware.interface.js';
 
-const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-const JPEG_SIGNATURE = Buffer.from([0xff, 0xd8, 0xff]);
+const IMAGE_FORMATS = {
+  'image/png': {
+    extension: 'png',
+    signature: Buffer.from('89504e470d0a1a0a', 'hex'),
+    endMarker: Buffer.from('0000000049454e44ae426082', 'hex'),
+  },
+  'image/jpeg': {
+    extension: 'jpg',
+    signature: Buffer.from('ffd8ff', 'hex'),
+    endMarker: Buffer.from('ffd9', 'hex'),
+  },
+};
 
 export const UPLOAD_PATH = '/upload';
 
@@ -39,27 +49,35 @@ export class UploadFileMiddleware implements Middleware {
     }
 
     try {
-      const signature = file.mimetype === 'image/png' ? PNG_SIGNATURE : JPEG_SIGNATURE;
+      if (file.mimetype !== 'image/png' && file.mimetype !== 'image/jpeg') {
+        throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Only JPEG and PNG images are supported');
+      }
+
+      const {extension, signature, endMarker} = IMAGE_FORMATS[file.mimetype];
+      if (file.size <= signature.length + endMarker.length) {
+        throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Incomplete JPEG or PNG image');
+      }
       const header = Buffer.alloc(signature.length);
+      const footer = Buffer.alloc(endMarker.length);
       const image = await open(file.path);
       try {
         await image.read(header);
+        await image.read(footer, 0, footer.length, file.size - footer.length);
       } finally {
         await image.close();
       }
 
-      if (!header.equals(signature) || (file.mimetype !== 'image/png' && file.mimetype !== 'image/jpeg')) {
+      if (!header.equals(signature) || !footer.equals(endMarker)) {
         throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Only JPEG and PNG images are supported');
       }
 
-      const extension = file.mimetype === 'image/png' ? 'png' : 'jpg';
       const filename = `${file.filename.slice(1)}.${extension}`;
       const filepath = join(file.destination, filename);
       await rename(file.path, filepath);
       file.filename = filename;
       file.path = filepath;
     } catch (error) {
-      await unlink(file.path);
+      await rm(file.path, {force: true});
       throw error;
     }
     next();

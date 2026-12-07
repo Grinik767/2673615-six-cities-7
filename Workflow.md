@@ -77,6 +77,7 @@ Copy-Item .env-example .env
 | `DB_USER` | Имя пользователя MongoDB |
 | `DB_PASSWORD` | Пароль пользователя MongoDB |
 | `SALT` | Непустая строка со случайным набором символов для хеширования паролей |
+| `UPLOAD_DIRECTORY` | Каталог загруженных аватаров, по умолчанию `upload` |
 
 ```bash
 npm start

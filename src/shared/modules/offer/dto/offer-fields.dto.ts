@@ -1,11 +1,31 @@
-import {Type} from 'class-transformer';
+import {Transform, Type} from 'class-transformer';
 import {
   ArrayMaxSize, ArrayMinSize, ArrayUnique, IsArray, IsBoolean, IsDateString, IsDefined,
-  IsIn, IsInt, IsNumber, IsObject, IsString, IsUrl, Length, Matches, Max, Min, ValidateNested,
+  IsIn, IsInt, IsNumber, IsObject, IsString, Length, Matches, Max, Min, ValidateBy, ValidateNested,
+  ValidationOptions,
 } from 'class-validator';
 import {AMENITIES, Amenity, CITIES, City, Coordinates, HOUSING_TYPES, HousingType} from '../../../types/index.js';
 
-const IMAGE_URL_OPTIONS = {'require_protocol': true, 'require_tld': false};
+const URI_CHARACTERS = /^(?:[a-z\d_.~:/?#[\]@!$&'()*+,;=-]|%[a-f\d]{2})+$/i;
+
+function IsUri(options?: ValidationOptions): PropertyDecorator {
+  return ValidateBy({
+    name: 'isUri',
+    validator: {
+      validate(value: unknown): boolean {
+        if (typeof value !== 'string' || !URI_CHARACTERS.test(value) || /\s/.test(value)) {
+          return false;
+        }
+        try {
+          new URL(value);
+          return true;
+        } catch {
+          return false;
+        }
+      },
+    },
+  }, options);
+}
 
 class CoordinatesDto implements Coordinates {
   @IsDefined()
@@ -30,6 +50,7 @@ export class OfferFieldsDto {
   @Length(20, 1024)
   public description?: string;
 
+  @Transform(({value}) => typeof value === 'string' ? value.toUpperCase() : value)
   @IsDateString({strict: true, strictSeparator: true})
   @Matches(/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/i)
   public publicationDate?: Date | string;
@@ -37,13 +58,13 @@ export class OfferFieldsDto {
   @IsIn(CITIES)
   public city?: City;
 
-  @IsUrl(IMAGE_URL_OPTIONS)
+  @IsUri()
   public previewImage?: string;
 
   @IsArray()
   @ArrayMinSize(6)
   @ArrayMaxSize(6)
-  @IsUrl(IMAGE_URL_OPTIONS, {each: true})
+  @IsUri({each: true})
   public images?: string[];
 
   @IsBoolean()
