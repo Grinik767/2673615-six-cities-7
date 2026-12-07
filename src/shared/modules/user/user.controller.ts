@@ -1,9 +1,10 @@
 import {inject, injectable} from 'inversify';
 import {Request, Response} from 'express';
 import {StatusCodes} from 'http-status-codes';
-import {unlink} from 'node:fs/promises';
+import {rename, rm} from 'node:fs/promises';
+import {join} from 'node:path';
 import {
-  BaseController, HttpError, HttpMethod, UPLOAD_PATH, UploadFileMiddleware,
+  BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, UPLOAD_PATH, UploadFileMiddleware,
   ValidateDtoMiddleware, ValidateObjectIdMiddleware,
 } from '../../libs/rest/index.js';
 import {Logger} from '../../libs/logger/index.js';
@@ -44,7 +45,8 @@ export class UserController extends BaseController {
       handler: this.uploadAvatar,
       middlewares: [
         new ValidateObjectIdMiddleware('userId'),
-        new UploadFileMiddleware(this.config.get('UPLOAD_DIRECTORY'), 'avatar'),
+        new UploadFileMiddleware(this.config.get('UPLOAD_DIRECTORY'), 'avatar', logger),
+        new DocumentExistsMiddleware(userService, 'User', 'userId'),
       ],
     });
   }
@@ -75,17 +77,18 @@ export class UserController extends BaseController {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Avatar is required', 'UserController');
     }
 
-    const updateUser = async () => {
-      const user = await this.userService.updateById(params.userId, {avatar: `${UPLOAD_PATH}/${file.filename}`});
-      if (!user) {
-        throw new HttpError(StatusCodes.NOT_FOUND, 'User not found', 'UserController');
-      }
-      return user;
-    };
-    const user = await updateUser().catch(async (error: unknown) => {
-      await unlink(file.path).catch((cleanupError: Error) => this.logger.error('Failed to remove unused avatar', cleanupError));
-      throw error;
-    });
+    if (res.destroyed) {
+      return;
+    }
+
+    const avatarPath = join(file.destination, file.filename);
+    await rename(file.path, avatarPath);
+    const user = await this.userService.updateById(params.userId, {avatar: `${UPLOAD_PATH}/${file.filename}`})
+      .then((result) => this.requireDocument(result, 'User'))
+      .catch(async (error: unknown) => {
+        await rm(avatarPath, {force: true}).catch((cleanupError: Error) => this.logger.error('Failed to remove unused avatar', cleanupError));
+        throw error;
+      });
     this.ok(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
   }
 }

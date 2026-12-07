@@ -14,12 +14,12 @@ export class DefaultCommentService implements CommentService {
     @inject(Component.OfferService) private readonly offerService: OfferService,
   ) {}
 
-  public async create(dto: CreateCommentDto): Promise<DocumentType<CommentEntity>> {
-    if (!await this.offerService.exists(dto.offerId)) {
-      throw new Error(`Offer not found: ${dto.offerId}`);
-    }
+  public async create(dto: CreateCommentDto): Promise<DocumentType<CommentEntity> | null> {
     const comment = await this.commentModel.create(dto);
-    await this.offerService.updateCommentStats(dto.offerId);
+    if (!await this.offerService.updateCommentStats(dto.offerId)) {
+      await comment.deleteOne();
+      return null;
+    }
     return comment.populate('author');
   }
 

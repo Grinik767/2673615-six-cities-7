@@ -1,7 +1,7 @@
 import {inject, injectable} from 'inversify';
 import {Request, Response} from 'express';
 import {StatusCodes} from 'http-status-codes';
-import {BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, ValidateDtoMiddleware, ValidateObjectIdMiddleware} from '../../libs/rest/index.js';
+import {BaseController, DocumentExistsMiddleware, HttpMethod, ValidateDtoMiddleware, ValidateObjectIdMiddleware} from '../../libs/rest/index.js';
 import {Logger} from '../../libs/logger/index.js';
 import {Component} from '../../types/index.js';
 import {fillDTO} from '../../helpers/index.js';
@@ -20,11 +20,15 @@ export class CommentController extends BaseController {
     @inject(Component.Logger) protected readonly logger: Logger,
     @inject(Component.CommentService) private readonly commentService: CommentService,
     @inject(Component.OfferService) offerService: OfferService,
-    @inject(Component.UserService) private readonly userService: UserService,
+    @inject(Component.UserService) userService: UserService,
   ) {
     super(logger);
     const validateOfferId = new ValidateObjectIdMiddleware('offerId');
     const offerExists = new DocumentExistsMiddleware(offerService, 'Offer', 'offerId');
+    const authorExists = new DocumentExistsMiddleware(userService, 'Comment author', 'author', {
+      source: 'body',
+      statusCode: StatusCodes.BAD_REQUEST,
+    });
     this.addRoute({
       path: '/:offerId/comments',
       method: HttpMethod.Get,
@@ -35,7 +39,7 @@ export class CommentController extends BaseController {
       path: '/:offerId/comments',
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [validateOfferId, new ValidateDtoMiddleware(CreateCommentBodyDto), offerExists],
+      middlewares: [validateOfferId, new ValidateDtoMiddleware(CreateCommentBodyDto), offerExists, authorExists],
     });
   }
 
@@ -45,15 +49,12 @@ export class CommentController extends BaseController {
   }
 
   public async create({params, body}: CreateCommentRequest, res: Response): Promise<void> {
-    if (!await this.userService.findById(body.author)) {
-      throw new HttpError(StatusCodes.BAD_REQUEST, 'Comment author not found', 'CommentController');
-    }
-    const comment = await this.commentService.create({
+    const comment = this.requireDocument(await this.commentService.create({
       text: body.text,
       rating: body.rating,
       author: body.author,
       offerId: params.offerId,
-    });
+    }), 'Offer');
     this.created(res, fillDTO(CommentRdo, comment.toObject({virtuals: true})));
   }
 }

@@ -1,7 +1,7 @@
 import {inject, injectable} from 'inversify';
 import {Request, Response} from 'express';
 import {StatusCodes} from 'http-status-codes';
-import {BaseController, HttpError, HttpMethod, RequestBody, RequestParams, ValidateDtoMiddleware, ValidateObjectIdMiddleware} from '../../libs/rest/index.js';
+import {BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, RequestBody, RequestParams, ValidateDtoMiddleware, ValidateObjectIdMiddleware} from '../../libs/rest/index.js';
 import {Logger} from '../../libs/logger/index.js';
 import {Component} from '../../types/index.js';
 import {fillDTO} from '../../helpers/index.js';
@@ -22,10 +22,15 @@ export class OfferController extends BaseController {
   constructor(
     @inject(Component.Logger) protected readonly logger: Logger,
     @inject(Component.OfferService) private readonly offerService: OfferService,
-    @inject(Component.UserService) private readonly userService: UserService,
+    @inject(Component.UserService) userService: UserService,
   ) {
     super(logger);
     const validateOfferId = new ValidateObjectIdMiddleware('offerId');
+    const offerExists = new DocumentExistsMiddleware(offerService, 'Offer', 'offerId');
+    const authorExists = new DocumentExistsMiddleware(userService, 'Offer author', 'author', {
+      source: 'body',
+      statusCode: StatusCodes.BAD_REQUEST,
+    });
     this.addRoute({
       path: '/',
       method: HttpMethod.Get,
@@ -36,7 +41,7 @@ export class OfferController extends BaseController {
       path: '/',
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [new ValidateDtoMiddleware(CreateOfferDto)],
+      middlewares: [new ValidateDtoMiddleware(CreateOfferDto), authorExists],
     });
     this.addRoute({
       path: '/premium',
@@ -45,16 +50,16 @@ export class OfferController extends BaseController {
       middlewares: [new ValidateDtoMiddleware(PremiumOfferQueryDto, {source: 'query'})],
     });
     this.addRoute({path: '/favorites', method: HttpMethod.Get, handler: this.favorites});
-    this.addRoute({path: '/:offerId', method: HttpMethod.Get, handler: this.show, middlewares: [validateOfferId]});
+    this.addRoute({path: '/:offerId', method: HttpMethod.Get, handler: this.show, middlewares: [validateOfferId, offerExists]});
     this.addRoute({
       path: '/:offerId',
       method: HttpMethod.Patch,
       handler: this.update,
-      middlewares: [validateOfferId, new ValidateDtoMiddleware(UpdateOfferDto, {partial: true})],
+      middlewares: [validateOfferId, new ValidateDtoMiddleware(UpdateOfferDto, {partial: true}), offerExists],
     });
-    this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [validateOfferId]});
-    this.addRoute({path: '/:offerId/favorite', method: HttpMethod.Post, handler: this.addFavorite, middlewares: [validateOfferId]});
-    this.addRoute({path: '/:offerId/favorite', method: HttpMethod.Delete, handler: this.removeFavorite, middlewares: [validateOfferId]});
+    this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [validateOfferId, offerExists]});
+    this.addRoute({path: '/:offerId/favorite', method: HttpMethod.Post, handler: this.addFavorite, middlewares: [validateOfferId, offerExists]});
+    this.addRoute({path: '/:offerId/favorite', method: HttpMethod.Delete, handler: this.removeFavorite, middlewares: [validateOfferId, offerExists]});
   }
 
   public async index({query}: Request<RequestParams, RequestBody, unknown, OfferQueryDto>, res: Response): Promise<void> {
@@ -69,33 +74,22 @@ export class OfferController extends BaseController {
   }
 
   public async show({params}: Request<OfferParams>, res: Response): Promise<void> {
-    const offer = await this.offerService.findById(params.offerId);
-    if (!offer) {
-      throw new HttpError(StatusCodes.NOT_FOUND, 'Offer not found', 'OfferController');
-    }
+    const offer = this.requireDocument(await this.offerService.findById(params.offerId), 'Offer');
     this.ok(res, fillDTO(OfferRdo, offer.toObject({virtuals: true})));
   }
 
   public async create({body}: CreateOfferRequest, res: Response): Promise<void> {
-    if (!await this.userService.findById(body.author)) {
-      throw new HttpError(StatusCodes.BAD_REQUEST, 'Offer author not found', 'OfferController');
-    }
     const offer = await this.offerService.create(body);
     this.created(res, fillDTO(OfferRdo, offer.toObject({virtuals: true})));
   }
 
   public async update({params, body}: UpdateOfferRequest, res: Response): Promise<void> {
-    const offer = await this.offerService.updateById(params.offerId, body);
-    if (!offer) {
-      throw new HttpError(StatusCodes.NOT_FOUND, 'Offer not found', 'OfferController');
-    }
+    const offer = this.requireDocument(await this.offerService.updateById(params.offerId, body), 'Offer');
     this.ok(res, fillDTO(OfferRdo, offer.toObject({virtuals: true})));
   }
 
   public async delete({params}: Request<OfferParams>, res: Response): Promise<void> {
-    if (!await this.offerService.deleteById(params.offerId)) {
-      throw new HttpError(StatusCodes.NOT_FOUND, 'Offer not found', 'OfferController');
-    }
+    this.requireDocument(await this.offerService.deleteById(params.offerId), 'Offer');
     this.noContent(res);
   }
 

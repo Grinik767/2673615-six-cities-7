@@ -1,11 +1,12 @@
 import {DocumentType} from '@typegoose/typegoose';
+import {DocumentExists} from '../../types/document-exists.interface.js';
 import {CreateUserDto} from './dto/create-user.dto.js';
 import {UserEntity} from './user.entity.js';
 import {OfferEntity} from '../offer/offer.entity.js';
 import {UpdateUserDto} from './dto/update-user.dto.js';
 import {UpdateFavoriteDto} from './dto/update-favorite.dto.js';
 
-export interface UserService {
+export interface UserService extends DocumentExists {
   create(dto: CreateUserDto, salt: string): Promise<DocumentType<UserEntity>>;
   findById(id: string): Promise<DocumentType<UserEntity> | null>;
   findByEmail(email: string): Promise<DocumentType<UserEntity> | null>;
