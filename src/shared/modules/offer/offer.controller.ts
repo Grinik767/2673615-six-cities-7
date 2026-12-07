@@ -58,8 +58,8 @@ export class OfferController extends BaseController {
       middlewares: [validateOfferId, new ValidateDtoMiddleware(UpdateOfferDto, {partial: true}), offerExists],
     });
     this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [validateOfferId, offerExists]});
-    this.addRoute({path: '/:offerId/favorite', method: HttpMethod.Post, handler: this.addFavorite, middlewares: [validateOfferId]});
-    this.addRoute({path: '/:offerId/favorite', method: HttpMethod.Delete, handler: this.removeFavorite, middlewares: [validateOfferId]});
+    this.addRoute({path: '/:offerId/favorite', method: HttpMethod.Post, handler: this.addFavorite, middlewares: [validateOfferId, offerExists]});
+    this.addRoute({path: '/:offerId/favorite', method: HttpMethod.Delete, handler: this.removeFavorite, middlewares: [validateOfferId, offerExists]});
   }
 
   public async index({query}: Request<RequestParams, RequestBody, unknown, OfferQueryDto>, res: Response): Promise<void> {

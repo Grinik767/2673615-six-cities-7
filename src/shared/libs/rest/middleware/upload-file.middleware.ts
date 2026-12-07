@@ -1,6 +1,5 @@
 import {NextFunction, Request, Response} from 'express';
-import {open, rename, rm} from 'node:fs/promises';
-import {join} from 'node:path';
+import {open, rm} from 'node:fs/promises';
 import {extension} from 'mime-types';
 import multer from 'multer';
 import {nanoid} from 'nanoid';
@@ -47,7 +46,6 @@ export class UploadFileMiddleware implements Middleware {
     if (!file) {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Avatar is required');
     }
-
     try {
       if (file.mimetype !== 'image/png' && file.mimetype !== 'image/jpeg') {
         throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Only JPEG and PNG images are supported');
@@ -75,21 +73,18 @@ export class UploadFileMiddleware implements Middleware {
         throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Only JPEG and PNG images are supported');
       }
 
-      const filename = `${file.filename.slice(1)}.${fileExtension === 'jpeg' ? 'jpg' : fileExtension}`;
-      const filepath = join(file.destination, filename);
-      await rename(file.path, filepath);
-      file.filename = filename;
-      file.path = filepath;
+      // The upload stays at its temporary path until the controller uses it.
+      file.filename = `${file.filename.slice(1)}.${fileExtension === 'jpeg' ? 'jpg' : fileExtension}`;
     } catch (error) {
       await this.removeFile(file.path);
       throw error;
     }
 
-    res.once('finish', () => {
-      if (res.statusCode >= StatusCodes.BAD_REQUEST) {
-        void this.removeFile(file.path);
-      }
-    });
+    if (res.destroyed) {
+      await this.removeFile(file.path);
+      return;
+    }
+    res.once('close', () => void this.removeFile(file.path));
     next();
   }
 

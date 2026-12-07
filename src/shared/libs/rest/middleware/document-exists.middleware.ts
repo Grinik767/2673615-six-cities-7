@@ -13,13 +13,13 @@ export class DocumentExistsMiddleware implements Middleware {
   constructor(
     private readonly service: DocumentExists,
     private readonly entityName: string,
-    private readonly paramName: string,
+    private readonly fieldName: string,
     private readonly options: DocumentExistsOptions = {},
   ) {}
 
   public async execute(req: Request, _res: Response, next: NextFunction): Promise<void> {
     const {source = 'params', statusCode = StatusCodes.NOT_FOUND} = this.options;
-    const id = req[source][this.paramName];
+    const id: string = req[source][this.fieldName];
     if (!await this.service.exists(id)) {
       throw new HttpError(statusCode, `${this.entityName} not found`, 'DocumentExistsMiddleware');
     }

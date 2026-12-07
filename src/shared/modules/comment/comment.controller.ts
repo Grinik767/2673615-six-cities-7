@@ -49,12 +49,12 @@ export class CommentController extends BaseController {
   }
 
   public async create({params, body}: CreateCommentRequest, res: Response): Promise<void> {
-    const comment = await this.commentService.create({
+    const comment = this.requireDocument(await this.commentService.create({
       text: body.text,
       rating: body.rating,
       author: body.author,
       offerId: params.offerId,
-    });
+    }), 'Offer');
     this.created(res, fillDTO(CommentRdo, comment.toObject({virtuals: true})));
   }
 }

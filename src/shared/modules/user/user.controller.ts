@@ -1,6 +1,8 @@
 import {inject, injectable} from 'inversify';
 import {Request, Response} from 'express';
 import {StatusCodes} from 'http-status-codes';
+import {rename, rm} from 'node:fs/promises';
+import {join} from 'node:path';
 import {
   BaseController, DocumentExistsMiddleware, HttpError, HttpMethod, UPLOAD_PATH, UploadFileMiddleware,
   ValidateDtoMiddleware, ValidateObjectIdMiddleware,
@@ -75,10 +77,18 @@ export class UserController extends BaseController {
       throw new HttpError(StatusCodes.BAD_REQUEST, 'Avatar is required', 'UserController');
     }
 
-    const user = this.requireDocument(
-      await this.userService.updateById(params.userId, {avatar: `${UPLOAD_PATH}/${file.filename}`}),
-      'User',
-    );
+    if (res.destroyed) {
+      return;
+    }
+
+    const avatarPath = join(file.destination, file.filename);
+    await rename(file.path, avatarPath);
+    const user = await this.userService.updateById(params.userId, {avatar: `${UPLOAD_PATH}/${file.filename}`})
+      .then((result) => this.requireDocument(result, 'User'))
+      .catch(async (error: unknown) => {
+        await rm(avatarPath, {force: true}).catch((cleanupError: Error) => this.logger.error('Failed to remove unused avatar', cleanupError));
+        throw error;
+      });
     this.ok(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
   }
 }
