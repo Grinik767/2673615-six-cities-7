@@ -1,5 +1,5 @@
-# Подставьте id из ответа на регистрацию вместо значения userId.
-@userId = 000000000000000000000000
+# Подставьте token из ответа POST /users/login.
+@token = replace-with-token
 
 ### Заготовки для генерации предложений
 GET http://localhost:3123/api HTTP/1.1
@@ -16,7 +16,8 @@ Content-Type: application/json
 }
 
 ### Загрузка аватара
-POST http://localhost:4000/users/{{userId}}/avatar HTTP/1.1
+POST http://localhost:4000/users/avatar HTTP/1.1
+Authorization: Bearer {{token}}
 Content-Type: multipart/form-data; boundary=SixCitiesAvatar
 
 --SixCitiesAvatar

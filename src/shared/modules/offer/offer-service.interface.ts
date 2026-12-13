@@ -1,12 +1,12 @@
 import {DocumentType} from '@typegoose/typegoose';
-import {CreateOfferDto} from './dto/create-offer.dto.js';
+import {CreateOfferData} from './dto/create-offer.dto.js';
 import {OfferEntity} from './offer.entity.js';
 import {City} from '../../types/index.js';
 import {DocumentExists} from '../../types/document-exists.interface.js';
 import {UpdateOfferDto} from './dto/update-offer.dto.js';
 
 export interface OfferService extends DocumentExists {
-  create(dto: CreateOfferDto): Promise<DocumentType<OfferEntity>>;
+  create(dto: CreateOfferData): Promise<DocumentType<OfferEntity>>;
   findById(id: string): Promise<DocumentType<OfferEntity> | null>;
   find(count?: number): Promise<DocumentType<OfferEntity>[]>;
   findPremiumByCity(city: City): Promise<DocumentType<OfferEntity>[]>;

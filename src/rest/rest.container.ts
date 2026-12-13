@@ -6,6 +6,7 @@ import {DatabaseClient, MongoDatabaseClient} from '../shared/libs/database-clien
 import {createUserContainer} from '../shared/modules/user/index.js';
 import {createOfferContainer} from '../shared/modules/offer/index.js';
 import {createCommentContainer} from '../shared/modules/comment/index.js';
+import {createAuthContainer} from '../shared/modules/auth/auth.container.js';
 import {RestApplication} from './rest.application.js';
 import {AppExceptionFilter, ExceptionFilter} from '../shared/libs/rest/index.js';
 
@@ -17,5 +18,5 @@ export function createRestApplicationContainer(): interfaces.Container {
   container.bind<DatabaseClient>(Component.DatabaseClient).to(MongoDatabaseClient).inSingletonScope();
   container.bind<ExceptionFilter>(Component.ExceptionFilter).to(AppExceptionFilter).inSingletonScope();
 
-  return Container.merge(container, createUserContainer(), createOfferContainer(), createCommentContainer());
+  return Container.merge(container, createUserContainer(), createOfferContainer(), createCommentContainer(), createAuthContainer());
 }

@@ -5,7 +5,7 @@ import {City, Component} from '../../types/index.js';
 import {Logger} from '../../libs/logger/index.js';
 import {CommentEntity} from '../comment/comment.entity.js';
 import {UserEntity} from '../user/user.entity.js';
-import {CreateOfferDto} from './dto/create-offer.dto.js';
+import {CreateOfferData} from './dto/create-offer.dto.js';
 import {UpdateOfferDto} from './dto/update-offer.dto.js';
 import {OfferEntity} from './offer.entity.js';
 import {OfferService} from './offer-service.interface.js';
@@ -20,7 +20,7 @@ export class DefaultOfferService implements OfferService {
     @inject(Component.UserModel) private readonly userModel: types.ModelType<UserEntity>,
   ) {}
 
-  public async create(dto: CreateOfferDto): Promise<DocumentType<OfferEntity>> {
+  public async create(dto: CreateOfferData): Promise<DocumentType<OfferEntity>> {
     const result = await this.offerModel.create({...dto, rating: 0, commentCount: 0});
     this.logger.info(`New offer created: ${result.id}`);
     return result.populate('author');

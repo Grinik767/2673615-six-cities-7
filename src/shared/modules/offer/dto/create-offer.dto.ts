@@ -1,4 +1,3 @@
-import {IsMongoId} from 'class-validator';
 import {Amenity, City, Coordinates, HousingType} from '../../../types/index.js';
 import {OfferFieldsDto} from './offer-fields.dto.js';
 
@@ -16,7 +15,6 @@ export class CreateOfferDto extends OfferFieldsDto {
   declare public price: number;
   declare public amenities: Amenity[];
   declare public coordinates: Coordinates;
-
-  @IsMongoId()
-  public author!: string;
 }
+
+export type CreateOfferData = CreateOfferDto & {author: string};
