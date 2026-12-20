@@ -95,14 +95,21 @@ const Property = (): JSX.Element | null => {
     dispatch(postComment({ id, ...formData }));
   };
 
+  const imageOccurrences = new globalThis.Map<string, number>();
+  const galleryImages = images.map((image) => {
+    const occurrence = (imageOccurrences.get(image) ?? 0) + 1;
+    imageOccurrences.set(image, occurrence);
+    return {image, key: JSON.stringify([image, occurrence])};
+  });
+
   return (
     <div className="page">
       <main className="page__main page__main--property">
         <section className="property">
           <div className="property__gallery-container container">
             <div className="property__gallery">
-              {images.map((image, index) => (
-                <div key={index} className="property__image-wrapper">
+              {galleryImages.map(({image, key}) => (
+                <div key={key} className="property__image-wrapper">
                   <img className="property__image" src={image} alt="Studio" />
                 </div>
               ))}

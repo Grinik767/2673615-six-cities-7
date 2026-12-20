@@ -3,6 +3,8 @@ import {EventEmitter} from 'node:events';
 import {getErrorMessage} from '../../helpers/index.js';
 import {FileReader} from './file-reader.interface.js';
 
+const BUFFER_SIZE_BYTES = 64 * 1024;
+
 export type LineProcessedCallback = (error?: Error) => void;
 
 export class TSVFileReader extends EventEmitter implements FileReader {
@@ -29,7 +31,7 @@ export class TSVFileReader extends EventEmitter implements FileReader {
   }
 
   public async read(): Promise<void> {
-    const stream = createReadStream(this.filename, {encoding: 'utf8', highWaterMark: 64 * 1024});
+    const stream = createReadStream(this.filename, {encoding: 'utf8', highWaterMark: BUFFER_SIZE_BYTES});
     let remaining = '';
     let lineNumber = 0;
     let count = 0;

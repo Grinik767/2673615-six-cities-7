@@ -1,63 +1,57 @@
-import {isUri} from '../../helpers/uri.js';
-import {AMENITIES as amenities, Amenity, CITIES as cities, City, HOUSING_TYPES as housingTypes, HousingType, Offer} from '../../types/index.js';
+import {plainToInstance} from 'class-transformer';
+import {isEmail, validateSync} from 'class-validator';
+import {CreateOfferDto} from '../../modules/offer/dto/create-offer.dto.js';
+import {Offer} from '../../types/offer.type.js';
+import {OFFER_TSV} from './offer-tsv-format.js';
 
-function numberInRange(value: string, name: string, min: number, max: number, integer = false): number {
-  const result = Number(value);
-  if (value.trim() === '' || !Number.isFinite(result) || result < min || result > max || (integer && !Number.isInteger(result))) {
-    throw new Error(`Некорректное поле ${name}: ${value}`);
-  }
-  return result;
-}
-
-function booleanValue(value: string): boolean {
+function parseBoolean(value: string): boolean {
   if (value !== 'true' && value !== 'false') {
     throw new Error(`Некорректное логическое значение: ${value}`);
   }
   return value === 'true';
 }
 
-export function parseOffer(line: string): Offer {
-  const fields = line.split('\t');
-  if (fields.length !== 17) {
-    throw new Error(`Ожидалось 17 полей, получено ${fields.length}`);
+function parseFields(line: string): unknown[] {
+  const fields = line.split(OFFER_TSV.separator);
+  if (fields.length === OFFER_TSV.columns + 1 && fields.at(-1) === OFFER_TSV.version) {
+    return fields.slice(0, -1).map((field) => JSON.parse(field) as unknown);
   }
+  if (fields.length === OFFER_TSV.columns) {
+    return parseLegacyFields(fields);
+  }
+  throw new Error(`Некорректное количество полей TSV: ${fields.length}`);
+}
+
+function parseLegacyFields(fields: string[]): unknown[] {
   const [title, description, date, city, previewImage, images, premium, favorite,
-    rating, housingType, rooms, guests, price, amenityList, authorEmail, latitude, longitude] = fields;
-  if (!cities.includes(city as City) || !housingTypes.includes(housingType as HousingType)) {
-    throw new Error('Некорректный город или тип жилья');
-  }
-  if (title.length < 10 || title.length > 100 || description.length < 20 || description.length > 1024) {
-    throw new Error('Некорректная длина названия или описания');
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(authorEmail)) {
-    throw new Error('Некорректный email автора');
-  }
+    rating, housingType, rooms, guests, price, amenities, author, latitude, longitude] = fields;
   const publicationDate = new Date(date);
-  if (Number.isNaN(publicationDate.getTime())) {
-    throw new Error(`Некорректная дата: ${date}`);
+  return [
+    title, description, Number.isNaN(publicationDate.getTime()) ? date : publicationDate.toISOString(), city,
+    previewImage, images.split(OFFER_TSV.legacyListSeparator), parseBoolean(premium), parseBoolean(favorite),
+    parseNumber(rating.replace(',', '.')), housingType, parseNumber(rooms), parseNumber(guests), parseNumber(price),
+    amenities.split(OFFER_TSV.legacyListSeparator), author, parseNumber(latitude), parseNumber(longitude),
+  ];
+}
+
+function parseNumber(value: string): number {
+  return value.trim() === '' ? Number.NaN : Number(value);
+}
+
+export function parseOffer(line: string): Offer {
+  const [title, description, publicationDate, city, previewImage, images, isPremium, isFavorite,
+    rating, housingType, rooms, guests, price, amenities, author, latitude, longitude] = parseFields(line);
+  if (typeof author !== 'string' || !isEmail(author) || typeof isFavorite !== 'boolean') {
+    throw new Error('Некорректный email автора или признак избранного');
   }
-  const photoList = images.split(';');
-  const selectedAmenities = amenityList.split(';') as Amenity[];
-  if (!isUri(previewImage)) {
-    throw new Error('Некорректная ссылка на превью');
+
+  const offer = plainToInstance(CreateOfferDto, {
+    title, description, publicationDate, city, previewImage, images, isPremium,
+    rating, housingType, rooms, guests, price, amenities, coordinates: {latitude, longitude},
+  });
+  const errors = validateSync(offer);
+  if (errors.length > 0) {
+    throw new Error(`Некорректные поля предложения: ${errors.map(({property}) => property).join(', ')}`);
   }
-  if (photoList.length !== 6 || !photoList.every(isUri)) {
-    throw new Error('Ожидалось шесть корректных ссылок на фотографии');
-  }
-  if (selectedAmenities.some((item) => !amenities.includes(item))) {
-    throw new Error('Некорректный список удобств');
-  }
-  if (!/^\d(?:[.,]\d)?$/.test(rating)) {
-    throw new Error(`Некорректный рейтинг: ${rating}`);
-  }
-  return {
-    title, description, publicationDate, city: city as City, previewImage, images: photoList,
-    isPremium: booleanValue(premium), isFavorite: booleanValue(favorite),
-    rating: numberInRange(rating.replace(',', '.'), 'rating', 1, 5), housingType: housingType as HousingType,
-    rooms: numberInRange(rooms, 'rooms', 1, 8, true), guests: numberInRange(guests, 'guests', 1, 10, true),
-    price: numberInRange(price, 'price', 100, 100000), amenities: selectedAmenities,
-    author: authorEmail,
-    commentCount: 0,
-    coordinates: {latitude: numberInRange(latitude, 'latitude', -90, 90), longitude: numberInRange(longitude, 'longitude', -180, 180)},
-  };
+  return {...offer, publicationDate: new Date(offer.publicationDate), author, isFavorite, commentCount: 0};
 }

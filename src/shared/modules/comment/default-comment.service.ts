@@ -16,11 +16,16 @@ export class DefaultCommentService implements CommentService {
 
   public async create(dto: CreateCommentDto): Promise<DocumentType<CommentEntity> | null> {
     const comment = await this.commentModel.create(dto);
-    if (!await this.offerService.updateCommentStats(dto.offerId)) {
+    try {
+      if (await this.offerService.updateCommentStats(dto.offerId)) {
+        return await comment.populate('author');
+      }
+    } catch (error) {
       await comment.deleteOne();
-      return null;
+      throw error;
     }
-    return comment.populate('author');
+    await comment.deleteOne();
+    return null;
   }
 
   public async findByOfferId(offerId: string): Promise<DocumentType<CommentEntity>[]> {
@@ -31,9 +36,4 @@ export class DefaultCommentService implements CommentService {
       .exec();
   }
 
-  public async deleteByOfferId(offerId: string): Promise<number> {
-    const result = await this.commentModel.deleteMany({offerId}).exec();
-    await this.offerService.updateCommentStats(offerId);
-    return result.deletedCount;
-  }
 }

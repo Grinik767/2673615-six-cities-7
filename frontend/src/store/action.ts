@@ -1,4 +1,4 @@
-﻿import type { History } from 'history';
+import type { History } from 'history';
 import type { AxiosInstance, AxiosError } from 'axios';
 import { createAsyncThunk } from '@reduxjs/toolkit';
 
@@ -15,27 +15,27 @@ type Extra = {
 
 type ThunkConfig = { extra: Extra };
 
-const offerUrl = (id: string) => `${ApiRoute.Offers}/${id}`;
-const commentsUrl = (id: string) => `${offerUrl(id)}${ApiRoute.Comments}`;
+const getOfferUrl = (id: string) => `${ApiRoute.Offers}/${id}`;
+const getCommentsUrl = (id: string) => `${getOfferUrl(id)}${ApiRoute.Comments}`;
 
 export const fetchOffers = createAsyncThunk<OfferPreview[], undefined, ThunkConfig>(
   'offers/fetch',
   async (_, { extra: { api } }) => {
-    const { data } = await api.get<ApiOfferPreview[]>(ApiRoute.Offers);
+    const { data } = await api.get<ApiOfferPreview[]>(ApiRoute.Offers, { params: { includeCoordinates: true } });
     return data.map(toOfferPreview);
   });
 
 export const fetchFavoriteOffers = createAsyncThunk<OfferPreview[], undefined, ThunkConfig>(
   'offers/fetch-favorite',
   async (_, { extra: { api } }) => {
-    const { data } = await api.get<ApiOfferPreview[]>(ApiRoute.Favorite);
+    const { data } = await api.get<ApiOfferPreview[]>(ApiRoute.Favorite, { params: { includeCoordinates: true } });
     return data.map(toOfferPreview);
   });
 
 export const fetchOffer = createAsyncThunk<Offer, string, ThunkConfig>(
   'offer/fetch',
   async (id, { extra: { api } }) => {
-    const { data } = await api.get<ApiOffer>(offerUrl(id));
+    const { data } = await api.get<ApiOffer>(getOfferUrl(id));
     return toOffer(data);
   });
 
@@ -53,28 +53,28 @@ export const postOffer = createAsyncThunk<void, NewOffer, ThunkConfig>(
 export const editOffer = createAsyncThunk<void, Offer, ThunkConfig>(
   'offer/edit-offer',
   async (offer, { extra: { api, history } }) => {
-    const { data } = await api.patch<ApiOffer>(offerUrl(offer.id), toOfferFields(offer));
+    const { data } = await api.patch<ApiOffer>(getOfferUrl(offer.id), toOfferFields(offer));
     history.push(`${AppRoute.Property}/${data.id}`);
   });
 
 export const deleteOffer = createAsyncThunk<void, string, ThunkConfig>(
   'offer/delete-offer',
   async (id, { extra: { api, history } }) => {
-    await api.delete(offerUrl(id));
+    await api.delete(getOfferUrl(id));
     history.push(AppRoute.Root);
   });
 
 export const fetchPremiumOffers = createAsyncThunk<OfferPreview[], CityName, ThunkConfig>(
   'offers/fetch-premium',
   async (city, { extra: { api } }) => {
-    const { data } = await api.get<ApiOfferPreview[]>(ApiRoute.Premium, { params: { city } });
+    const { data } = await api.get<ApiOfferPreview[]>(ApiRoute.Premium, { params: { city, includeCoordinates: true } });
     return data.map(toOfferPreview);
   });
 
 export const fetchComments = createAsyncThunk<Comment[], string, ThunkConfig>(
   'offer/fetch-comments',
   async (id, { extra: { api } }) => {
-    const { data } = await api.get<ApiComment[]>(commentsUrl(id));
+    const { data } = await api.get<ApiComment[]>(getCommentsUrl(id));
     return data.map(toComment);
   });
 
@@ -120,7 +120,7 @@ export const registerUser = createAsyncThunk<void, UserRegister, ThunkConfig>(
 export const postComment = createAsyncThunk<Comment, CommentAuth, ThunkConfig>(
   'offer/post-comment',
   async ({ id, comment, rating }, { extra: { api } }) => {
-    const { data } = await api.post<ApiComment>(commentsUrl(id), { text: comment, rating });
+    const { data } = await api.post<ApiComment>(getCommentsUrl(id), { text: comment, rating });
     return toComment(data);
   });
 
@@ -130,7 +130,7 @@ export const postFavorite = createAsyncThunk<Offer, FavoriteAuth, ThunkConfig>(
     try {
       const { data } = await api.request<ApiOffer>({
         method: status ? 'post' : 'delete',
-        url: `${offerUrl(id)}/favorite`,
+        url: `${getOfferUrl(id)}/favorite`,
       });
       return toOffer(data);
     } catch (error) {

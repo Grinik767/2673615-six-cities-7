@@ -2,7 +2,7 @@ import {inject, injectable} from 'inversify';
 import {Component} from '../../types/index.js';
 import {Logger} from '../logger/index.js';
 import {Config} from './config.interface.js';
-import {configRestSchema, RestSchema} from './rest.schema.js';
+import {REST_SCHEMA, RestSchema} from './rest.schema.js';
 import {loadEnvironment} from './load-environment.js';
 
 @injectable()
@@ -12,7 +12,7 @@ export class RestConfig implements Config<RestSchema> {
   constructor(
     @inject(Component.Logger) private readonly logger: Logger
   ) {
-    this.config = loadEnvironment(configRestSchema);
+    this.config = loadEnvironment(REST_SCHEMA);
     this.logger.info('Environment configuration validated');
   }
 

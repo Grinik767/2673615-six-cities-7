@@ -1,9 +1,9 @@
 import {Expose, Type} from 'class-transformer';
 import {Amenity} from '../../../types/index.js';
 import {UserRdo} from '../../user/rdo/user.rdo.js';
-import {OfferPreviewRdo} from './offer-preview.rdo.js';
+import {LocatedOfferPreviewRdo} from './offer-preview.rdo.js';
 
-export class OfferRdo extends OfferPreviewRdo {
+export class OfferRdo extends LocatedOfferPreviewRdo {
   @Expose()
   public description!: string;
 

@@ -15,9 +15,17 @@ async function bootstrap(): Promise<void> {
   } catch (error: unknown) {
     logger.error('Failed to initialize application', error instanceof Error ? error : new Error(String(error)));
     process.exitCode = 1;
-    await container.get<DatabaseClient>(Component.DatabaseClient).disconnect()
-      .catch((disconnectError: Error) => logger.error('Failed to close database connection', disconnectError));
+    try {
+      await container.get<DatabaseClient>(Component.DatabaseClient).disconnect();
+    } catch (disconnectError) {
+      logger.error('Failed to close database connection', disconnectError instanceof Error ? disconnectError : new Error(String(disconnectError)));
+    }
   }
 }
 
-void bootstrap();
+try {
+  await bootstrap();
+} catch (error) {
+  console.error(error);
+  process.exitCode = 1;
+}

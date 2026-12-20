@@ -3,7 +3,7 @@ import { Icon, Marker } from 'leaflet';
 
 import type { City, Location } from '../../types/types';
 
-import useMap from '../../hooks/useMap';
+import useMap from '../../hooks/use-map';
 import {
   CityLocation,
   URL_MARKER_CURRENT,

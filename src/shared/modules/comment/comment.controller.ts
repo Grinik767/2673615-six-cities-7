@@ -40,7 +40,7 @@ export class CommentController extends BaseController {
 
   public async index({params}: Request<CommentParams>, res: Response): Promise<void> {
     const comments = await this.commentService.findByOfferId(params.offerId);
-    this.ok(res, fillDTO(CommentRdo, comments.map((comment) => comment.toObject({virtuals: true}))));
+    BaseController.ok(res, fillDTO(CommentRdo, comments.map((comment) => comment.toObject({virtuals: true}))));
   }
 
   public async create({params, body, tokenPayload}: AuthenticatedRequest<CreateCommentRequest>, res: Response): Promise<void> {
@@ -50,6 +50,6 @@ export class CommentController extends BaseController {
       author: tokenPayload.id,
       offerId: params.offerId,
     }), 'Offer');
-    this.created(res, fillDTO(CommentRdo, comment.toObject({virtuals: true})));
+    BaseController.created(res, fillDTO(CommentRdo, comment.toObject({virtuals: true})));
   }
 }

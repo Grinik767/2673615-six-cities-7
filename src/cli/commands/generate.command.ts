@@ -5,10 +5,11 @@ import {TSVOfferGenerator} from '../../shared/libs/offer-generator/index.js';
 import {MockServerData} from '../../shared/types/index.js';
 import {Command} from './command.interface.js';
 
+const REQUEST_TIMEOUT_MS = 10000;
+const MOCK_COLLECTIONS = ['titles', 'descriptions', 'cities', 'previewImages', 'images', 'housingTypes', 'amenities', 'authorEmails'] as const;
+
 export class GenerateCommand implements Command {
-  public getName(): string {
-    return '--generate';
-  }
+  public readonly name = '--generate';
 
   public async execute(...parameters: string[]): Promise<void> {
     const [count, filename, url] = parameters;
@@ -20,9 +21,8 @@ export class GenerateCommand implements Command {
       throw new Error('Количество предложений должно быть положительным целым числом');
     }
 
-    const mockData = await got.get(url, {timeout: {request: 10000}, retry: {limit: 0}}).json<MockServerData>();
-    if (!mockData || !['titles', 'descriptions', 'cities', 'previewImages', 'images', 'housingTypes', 'amenities', 'authorEmails']
-      .every((key) => Array.isArray(mockData[key as keyof MockServerData]) && mockData[key as keyof MockServerData].length > 0)) {
+    const mockData = await got.get(url, {timeout: {request: REQUEST_TIMEOUT_MS}, retry: {limit: 0}}).json<MockServerData>();
+    if (!mockData || !MOCK_COLLECTIONS.every((key) => Array.isArray(mockData[key]) && mockData[key].length > 0)) {
       throw new Error('JSON-сервис вернул некорректные или пустые заготовки данных');
     }
     const generator = new TSVOfferGenerator(mockData);

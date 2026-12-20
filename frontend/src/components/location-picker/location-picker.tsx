@@ -4,7 +4,7 @@ import { useRef, useEffect } from 'react';
 import type { City, Location } from '../../types/types';
 
 import { URL_MARKER_DEFAULT, ZOOM } from '../../const';
-import useMap from '../../hooks/useMap';
+import useMap from '../../hooks/use-map';
 
 type LocationPickerProps = {
   city: City;

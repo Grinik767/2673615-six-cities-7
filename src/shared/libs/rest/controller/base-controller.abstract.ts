@@ -9,33 +9,29 @@ import {HttpError} from '../errors/index.js';
 
 @injectable()
 export abstract class BaseController implements Controller {
-  private readonly _router = Router();
+  public readonly router = Router();
 
   constructor(protected readonly logger: Logger) {}
 
-  public get router(): Router {
-    return this._router;
-  }
-
   public addRoute(route: Route): void {
     const middlewares = route.middlewares?.map((middleware) => asyncHandler(middleware.execute.bind(middleware))) ?? [];
-    this._router[route.method](route.path, ...middlewares, asyncHandler(route.handler.bind(this)));
+    this.router[route.method](route.path, ...middlewares, asyncHandler(route.handler.bind(this)));
     this.logger.info(`Route registered: ${route.method.toUpperCase()} ${route.path}`);
   }
 
-  public send<T>(res: Response, statusCode: number, data: T): void {
+  private static send<T>(res: Response, statusCode: number, data: T): void {
     res.type('application/json').status(statusCode).json(data);
   }
 
-  public ok<T>(res: Response, data: T): void {
+  public static ok<T>(res: Response, data: T): void {
     this.send(res, StatusCodes.OK, data);
   }
 
-  public created<T>(res: Response, data: T): void {
+  public static created<T>(res: Response, data: T): void {
     this.send(res, StatusCodes.CREATED, data);
   }
 
-  public noContent(res: Response): void {
+  public static noContent(res: Response): void {
     res.status(StatusCodes.NO_CONTENT).end();
   }
 

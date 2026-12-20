@@ -1,5 +1,6 @@
 import {Expose, Transform, Type} from 'class-transformer';
 import {City, Coordinates, HousingType} from '../../../types/index.js';
+import {OFFER_LIMITS} from '../../../types/offer-limits.js';
 
 class CoordinatesRdo implements Coordinates {
   @Expose()
@@ -33,19 +34,21 @@ export class OfferPreviewRdo {
   public city!: City;
 
   @Expose()
-  @Type(() => CoordinatesRdo)
-  public coordinates!: CoordinatesRdo;
-
-  @Expose()
   public previewImage!: string;
 
   @Expose()
   public isPremium!: boolean;
 
   @Expose()
-  @Transform(({value}) => value === 0 || value === undefined ? 1 : value)
+  @Transform(({value}) => value === 0 || value === undefined ? OFFER_LIMITS.rating.minimum : value)
   public rating!: number;
 
   @Expose()
   public commentCount!: number;
+}
+
+export class LocatedOfferPreviewRdo extends OfferPreviewRdo {
+  @Expose()
+  @Type(() => CoordinatesRdo)
+  public coordinates!: CoordinatesRdo;
 }

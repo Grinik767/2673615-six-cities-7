@@ -1,6 +1,6 @@
 import {NextFunction, Request, Response} from 'express';
 import {createSecretKey} from 'node:crypto';
-import {jwtVerify} from 'jose';
+import {JWTVerifyResult, jwtVerify} from 'jose';
 import {StatusCodes} from 'http-status-codes';
 import {JWT_ALGORITHM} from '../../../modules/auth/auth.constant.js';
 import {HttpError} from '../errors/index.js';
@@ -21,10 +21,7 @@ export class ParseTokenMiddleware implements Middleware {
     }
 
     const token = /^Bearer (\S+)$/i.exec(authorization)?.[1];
-    const verified = token && await jwtVerify(token, this.secretKey, {
-      algorithms: [JWT_ALGORITHM],
-      requiredClaims: ['exp'],
-    }).catch(() => undefined);
+    const verified = token ? await this.verify(token) : undefined;
     const id = verified ? verified.payload.id : undefined;
     if (typeof id !== 'string' || !/^[a-f\d]{24}$/i.test(id)) {
       throw new HttpError(StatusCodes.UNAUTHORIZED, 'Invalid token', 'ParseTokenMiddleware');
@@ -32,5 +29,16 @@ export class ParseTokenMiddleware implements Middleware {
 
     req.tokenPayload = {id};
     next();
+  }
+
+  private async verify(token: string): Promise<JWTVerifyResult | undefined> {
+    try {
+      return await jwtVerify(token, this.secretKey, {
+        algorithms: [JWT_ALGORITHM],
+        requiredClaims: ['exp'],
+      });
+    } catch {
+      return undefined;
+    }
   }
 }

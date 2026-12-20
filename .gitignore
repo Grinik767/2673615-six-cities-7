@@ -5,6 +5,7 @@
 /dist/
 /docs/
 /upload/
+/logs/
 .idea/*
 
 .DS_Store

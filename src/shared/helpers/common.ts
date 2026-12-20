@@ -1,7 +1,7 @@
 import {ClassConstructor, plainToInstance} from 'class-transformer';
 
-export function generateRandomValue(min: number, max: number): number {
-  return Math.floor(Math.random() * (max - min + 1)) + min;
+export function generateRandomValue(minimum: number, maximum: number): number {
+  return Math.floor(Math.random() * (maximum - minimum + 1)) + minimum;
 }
 
 export function getRandomItem<T>(items: T[]): T {
@@ -9,8 +9,8 @@ export function getRandomItem<T>(items: T[]): T {
 }
 
 export function getRandomItems<T>(items: T[]): T[] {
-  const selected = items.filter(() => generateRandomValue(0, 1) === 1);
-  return selected.length > 0 ? selected : [getRandomItem(items)];
+  const selectedItems = items.filter(() => generateRandomValue(0, 1) === 1);
+  return selectedItems.length > 0 ? selectedItems : [getRandomItem(items)];
 }
 
 export function getErrorMessage(error: unknown): string {

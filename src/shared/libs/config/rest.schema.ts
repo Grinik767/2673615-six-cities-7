@@ -17,7 +17,7 @@ export type RestSchema = {
 
 type ImportSchema = Pick<RestSchema, 'DB_HOST' | 'DB_PORT' | 'DB_NAME' | 'DB_USER' | 'DB_PASSWORD' | 'SALT'>;
 
-export const configImportSchema: convict.Schema<ImportSchema> = {
+export const IMPORT_SCHEMA: convict.Schema<ImportSchema> = {
   DB_HOST: {
     doc: 'IP address of the database server',
     format: 'ipaddress',
@@ -59,8 +59,8 @@ export const configImportSchema: convict.Schema<ImportSchema> = {
   },
 };
 
-export const configRestSchema: convict.Schema<RestSchema> = {
-  ...configImportSchema,
+export const REST_SCHEMA: convict.Schema<RestSchema> = {
+  ...IMPORT_SCHEMA,
   PORT: {
     doc: 'Port for incoming connections',
     format: 'port',

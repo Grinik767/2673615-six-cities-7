@@ -1,5 +1,7 @@
 import {generateRandomValue, getRandomItem, getRandomItems} from '../../helpers/index.js';
 import {MockServerData} from '../../types/index.js';
+import {OFFER_LIMITS} from '../../types/offer-limits.js';
+import {OFFER_TSV} from '../file-reader/offer-tsv-format.js';
 import {OfferGenerator} from './offer-generator.interface.js';
 
 const WEEK_IN_MILLISECONDS = 7 * 24 * 60 * 60 * 1000;
@@ -10,6 +12,7 @@ export class TSVOfferGenerator implements OfferGenerator {
   public generate(): string {
     const city = getRandomItem(this.mockData.cities);
     const publicationDate = new Date(Date.now() - generateRandomValue(0, WEEK_IN_MILLISECONDS));
+    const {photos, rating, rooms, guests, price} = OFFER_LIMITS;
 
     return [
       getRandomItem(this.mockData.titles),
@@ -17,18 +20,18 @@ export class TSVOfferGenerator implements OfferGenerator {
       publicationDate.toISOString(),
       city.name,
       getRandomItem(this.mockData.previewImages),
-      Array.from({length: 6}, () => getRandomItem(this.mockData.images)).join(';'),
+      Array.from({length: photos}, () => getRandomItem(this.mockData.images)),
       getRandomItem([true, false]),
       getRandomItem([true, false]),
-      generateRandomValue(10, 50) / 10,
+      generateRandomValue(rating.minimum * rating.scale, rating.maximum * rating.scale) / rating.scale,
       getRandomItem(this.mockData.housingTypes),
-      generateRandomValue(1, 8),
-      generateRandomValue(1, 10),
-      generateRandomValue(100, 100000),
-      getRandomItems(this.mockData.amenities).join(';'),
+      generateRandomValue(rooms.minimum, rooms.maximum),
+      generateRandomValue(guests.minimum, guests.maximum),
+      generateRandomValue(price.minimum, price.maximum),
+      getRandomItems(this.mockData.amenities),
       getRandomItem(this.mockData.authorEmails),
       city.coordinates.latitude,
       city.coordinates.longitude,
-    ].join('\t');
+    ].map((field) => JSON.stringify(field)).concat(OFFER_TSV.version).join(OFFER_TSV.separator);
   }
 }

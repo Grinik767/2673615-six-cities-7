@@ -8,7 +8,7 @@ export class CLIApplication {
 
   public registerCommands(commands: Command[]): void {
     for (const command of commands) {
-      const name = command.getName();
+      const {name} = command;
       if (this.commands.has(name)) {
         throw new Error(`Команда ${name} уже зарегистрирована`);
       }
@@ -17,7 +17,7 @@ export class CLIApplication {
   }
 
   public async processCommand(argumentsList: string[]): Promise<void> {
-    const {name, arguments: parameters} = CommandParser.parse(argumentsList);
+    const {name, parameters} = CommandParser.parse(argumentsList);
     const command = this.commands.get(name);
     if (!command) {
       throw new Error(`Неизвестная команда: ${name}. Используйте ${this.defaultCommand}.`);

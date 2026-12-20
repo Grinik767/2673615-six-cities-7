@@ -167,12 +167,14 @@ paths:
         Параметр limit позволяет запросить больше предложений.
         Комментарии не включены, возвращается только их количество.
       parameters:
+        - $ref: '#/components/parameters/includeCoordinates'
         - name: limit
           in: query
           description: Количество предложений в ответе.
           schema:
             type: integer
             minimum: 1
+            maximum: 2147483647
             default: 60
       responses:
         '200':
@@ -217,6 +219,7 @@ paths:
       security: [{}, {bearerAuth: []}]
       description: Возвращает не больше трёх предложений с isPremium = true по дате публикации по убыванию.
       parameters:
+        - $ref: '#/components/parameters/includeCoordinates'
         - name: city
           in: query
           required: true
@@ -242,9 +245,13 @@ paths:
       operationId: getFavoriteOffers
       security: [{bearerAuth: []}]
       description: Возвращает все предложения, добавленные в избранное текущим пользователем.
+      parameters:
+        - $ref: '#/components/parameters/includeCoordinates'
       responses:
         '200':
           $ref: '#/components/responses/offerList'
+        '400':
+          $ref: '#/components/responses/validationError'
         '401':
           $ref: '#/components/responses/unauthorized'
 
@@ -402,6 +409,13 @@ components:
       bearerFormat: JWT
 
   parameters:
+    includeCoordinates:
+      name: includeCoordinates
+      in: query
+      description: Добавляет к каждому предложению координаты для отображения на карте.
+      schema:
+        type: boolean
+        default: false
     offerId:
       name: offerId
       in: path
@@ -642,6 +656,9 @@ components:
           example: '2026-11-04T08:00:00.000Z'
         city:
           $ref: '#/components/schemas/city'
+        coordinates:
+          $ref: '#/components/schemas/coordinates'
+          description: В списках возвращается по запросу includeCoordinates=true.
         previewImage:
           type: string
           format: uri

@@ -106,8 +106,8 @@ export const CityLocation: { [key in CityName]: Location } = {
     longitude: 4.351697,
   },
   Amsterdam: {
-    latitude: 52.37454,
-    longitude: 4.897976,
+    latitude: 52.370216,
+    longitude: 4.895168,
   },
   Hamburg: {
     latitude: 53.550341,

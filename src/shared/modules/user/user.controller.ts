@@ -77,7 +77,7 @@ export class UserController extends BaseController {
       const user = file
         ? await this.saveAvatar(file, (avatar) => this.userService.create({...body, avatar}, salt))
         : await this.userService.create(body, salt);
-      this.created(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
+      BaseController.created(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
     } catch (error) {
       if (error instanceof mongo.MongoServerError && error.code === 11000) {
         throw new HttpError(StatusCodes.CONFLICT, 'User with this email already exists', 'UserController');
@@ -90,7 +90,7 @@ export class UserController extends BaseController {
   public async login({body}: LoginUserRequest, res: Response): Promise<void> {
     const user = await this.authService.verify(body);
     const token = await this.authService.authenticate(user);
-    this.ok(res, fillDTO(LoggedUserRdo, {...user.toObject({virtuals: true}), token}));
+    BaseController.ok(res, fillDTO(LoggedUserRdo, {...user.toObject({virtuals: true}), token}));
   }
 
   public async check({tokenPayload}: AuthenticatedRequest, res: Response): Promise<void> {
@@ -99,7 +99,7 @@ export class UserController extends BaseController {
       throw new HttpError(StatusCodes.UNAUTHORIZED, 'Unauthorized', 'UserController');
     }
 
-    this.ok(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
+    BaseController.ok(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
   }
 
   public async uploadAvatar({tokenPayload, file}: AuthenticatedRequest, res: Response): Promise<void> {
@@ -114,7 +114,7 @@ export class UserController extends BaseController {
     const user = await this.saveAvatar(file, async (avatar) =>
       this.requireDocument(await this.userService.updateById(tokenPayload.id, {avatar}), 'User')
     );
-    this.ok(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
+    BaseController.ok(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
   }
 
   private async saveAvatar<T>(file: Express.Multer.File, saveUser: (avatar: string) => Promise<T>): Promise<T> {
@@ -123,7 +123,11 @@ export class UserController extends BaseController {
     try {
       return await saveUser(`${UPLOAD_PATH}/${file.filename}`);
     } catch (error) {
-      await rm(avatarPath, {force: true}).catch((cleanupError: Error) => this.logger.error('Failed to remove unused avatar', cleanupError));
+      try {
+        await rm(avatarPath, {force: true});
+      } catch (cleanupError) {
+        this.logger.error('Failed to remove unused avatar', cleanupError instanceof Error ? cleanupError : new Error(String(cleanupError)));
+      }
       throw error;
     }
   }

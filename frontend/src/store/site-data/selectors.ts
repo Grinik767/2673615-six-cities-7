@@ -5,18 +5,18 @@ import type { Offer, OfferPreview, Comment } from '../../types/types';
 import { Comparator, MAX_COMMENTS, StoreSlice, SubmitStatus } from '../../const';
 import { getCity, getSorting } from '../site-process/selectors';
 
-export const getIsOffersLoading = ({ [StoreSlice.SiteData]: SITE_DATA }: State): boolean => SITE_DATA.isOffersLoading;
-export const getOffers = ({ [StoreSlice.SiteData]: SITE_DATA}: State): OfferPreview[] => SITE_DATA.offers;
+export const getIsOffersLoading = ({ [StoreSlice.SiteData]: siteData }: State): boolean => siteData.isOffersLoading;
+export const getOffers = ({ [StoreSlice.SiteData]: siteData}: State): OfferPreview[] => siteData.offers;
 
-export const getIsFavoriteOffersLoading = ({ [StoreSlice.SiteData]: SITE_DATA }: State): boolean => SITE_DATA.isFavoriteOffersLoading;
-export const getFavoriteOffers = ({ [StoreSlice.SiteData]: SITE_DATA}: State): OfferPreview[] => SITE_DATA.favoriteOffers;
+export const getIsFavoriteOffersLoading = ({ [StoreSlice.SiteData]: siteData }: State): boolean => siteData.isFavoriteOffersLoading;
+export const getFavoriteOffers = ({ [StoreSlice.SiteData]: siteData}: State): OfferPreview[] => siteData.favoriteOffers;
 
-export const getIsOfferLoading = ({ [StoreSlice.SiteData]: SITE_DATA }: State): boolean => SITE_DATA.isOfferLoading;
-export const getOffer = ({ [StoreSlice.SiteData]: SITE_DATA }: State): Offer | null => SITE_DATA.offer;
+export const getIsOfferLoading = ({ [StoreSlice.SiteData]: siteData }: State): boolean => siteData.isOfferLoading;
+export const getOffer = ({ [StoreSlice.SiteData]: siteData }: State): Offer | null => siteData.offer;
 
-export const getPremiumOffers = ({ [StoreSlice.SiteData]: SITE_DATA }: State): OfferPreview[] => SITE_DATA.premiumOffers;
-export const getComments = ({ [StoreSlice.SiteData]: SITE_DATA }: State): Comment[] => SITE_DATA.comments;
-export const getCommentStatus = ({ [StoreSlice.SiteData]: SITE_DATA }: State): SubmitStatus => SITE_DATA.commentStatus;
+export const getPremiumOffers = ({ [StoreSlice.SiteData]: siteData }: State): OfferPreview[] => siteData.premiumOffers;
+export const getComments = ({ [StoreSlice.SiteData]: siteData }: State): Comment[] => siteData.comments;
+export const getCommentStatus = ({ [StoreSlice.SiteData]: siteData }: State): SubmitStatus => siteData.commentStatus;
 
 export const selectOffers = createSelector(
   [getOffers, getCity, getSorting],

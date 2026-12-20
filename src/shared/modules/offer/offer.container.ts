@@ -1,7 +1,8 @@
 import {Container} from 'inversify';
 import {types} from '@typegoose/typegoose';
 import {Component} from '../../types/index.js';
-import {OfferEntity, OfferModel} from './offer.entity.js';
+import {OfferEntity} from './offer.entity.js';
+import {OfferModel} from './offer.model.js';
 import {OfferService} from './offer-service.interface.js';
 import {DefaultOfferService} from './default-offer.service.js';
 import {Controller} from '../../libs/rest/index.js';

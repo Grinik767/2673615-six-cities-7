@@ -8,6 +8,8 @@ import {UserService} from './user-service.interface.js';
 import {OfferEntity} from '../offer/offer.entity.js';
 import {UpdateUserDto} from './dto/update-user.dto.js';
 import {UpdateFavoriteDto} from './dto/update-favorite.dto.js';
+import {normalizeEmail} from './user-email.js';
+import {ACTIVE_OFFER} from '../offer/offer.constant.js';
 
 @injectable()
 export class DefaultUserService implements UserService {
@@ -35,12 +37,25 @@ export class DefaultUserService implements UserService {
   }
 
   public async findByEmail(email: string): Promise<DocumentType<UserEntity> | null> {
-    return this.userModel.findOne({email}).exec();
+    return this.userModel.findOne({email: normalizeEmail(email)}).exec();
   }
 
   public async findOrCreate(dto: CreateUserDto, salt: string): Promise<DocumentType<UserEntity>> {
     const user = await this.findByEmail(dto.email);
-    return user ?? await this.create(dto, salt);
+    if (user) {
+      return user;
+    }
+    try {
+      return await this.create(dto, salt);
+    } catch (error) {
+      if (error instanceof Error && 'code' in error && error.code === 11000) {
+        const existingUser = await this.findByEmail(dto.email);
+        if (existingUser) {
+          return existingUser;
+        }
+      }
+      throw error;
+    }
   }
 
   public async updateById(id: string, dto: UpdateUserDto): Promise<DocumentType<UserEntity> | null> {
@@ -51,6 +66,7 @@ export class DefaultUserService implements UserService {
     const user = await this.userModel.findById(id)
       .populate<{favorites: DocumentType<OfferEntity>[]}>({
         path: 'favorites',
+        match: ACTIVE_OFFER,
         populate: {path: 'author'},
         options: {sort: {publicationDate: -1, _id: -1}},
       })
@@ -64,7 +80,7 @@ export class DefaultUserService implements UserService {
   }
 
   public async updateFavorite(id: string, dto: UpdateFavoriteDto): Promise<DocumentType<UserEntity> | null> {
-    if (dto.isFavorite && !await this.offerModel.exists({_id: dto.offerId})) {
+    if (dto.isFavorite && !await this.offerModel.exists({_id: dto.offerId, ...ACTIVE_OFFER})) {
       return null;
     }
     const update = dto.isFavorite

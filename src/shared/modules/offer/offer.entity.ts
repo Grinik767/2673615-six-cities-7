@@ -1,6 +1,7 @@
-import {defaultClasses, getModelForClass, modelOptions, prop, Ref} from '@typegoose/typegoose';
+import {defaultClasses, modelOptions, prop, Ref} from '@typegoose/typegoose';
 import {Amenity, City, Coordinates, HousingType} from '../../types/index.js';
 import {UserEntity} from '../user/user.entity.js';
+import {OFFER_LIMITS} from '../../types/offer-limits.js';
 
 export interface OfferEntity extends defaultClasses.Base {}
 
@@ -35,7 +36,7 @@ export class OfferEntity extends defaultClasses.TimeStamps {
   @prop({required: true})
   public isPremium!: boolean;
 
-  @prop({default: 1, min: 1, max: 5})
+  @prop({default: OFFER_LIMITS.rating.minimum, min: OFFER_LIMITS.rating.minimum, max: OFFER_LIMITS.rating.maximum})
   public rating!: number;
 
   @prop({required: true, type: () => String})
@@ -59,8 +60,9 @@ export class OfferEntity extends defaultClasses.TimeStamps {
   @prop({default: 0})
   public commentCount!: number;
 
+  @prop()
+  public deletionPending?: boolean;
+
   @prop({required: true, type: () => OfferCoordinates, _id: false})
   public coordinates!: OfferCoordinates;
 }
-
-export const OfferModel = getModelForClass(OfferEntity);

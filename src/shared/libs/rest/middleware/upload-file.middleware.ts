@@ -38,15 +38,7 @@ export class UploadFileMiddleware implements Middleware {
   }
 
   public async execute(req: Request, res: Response, next: NextFunction): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
-      this.upload(req, res, (error?: unknown) => {
-        if (error) {
-          reject(new HttpError(StatusCodes.BAD_REQUEST, 'Expected one image in a multipart request'));
-          return;
-        }
-        resolve();
-      });
-    });
+    await this.receiveFile(req, res);
     const file = req.file;
     const hasTextField = Object.prototype.hasOwnProperty.call(req.body ?? {}, this.fieldName);
     if (!file) {
@@ -62,34 +54,7 @@ export class UploadFileMiddleware implements Middleware {
         throw new HttpError(StatusCodes.BAD_REQUEST, 'Avatar must be a single file');
       }
 
-      if (file.mimetype !== 'image/png' && file.mimetype !== 'image/jpeg') {
-        throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Only JPEG and PNG images are supported');
-      }
-
-      const {signature, endMarker} = IMAGE_FORMATS[file.mimetype];
-      const fileExtension = extension(file.mimetype);
-      if (!fileExtension) {
-        throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Unknown image extension');
-      }
-      if (file.size <= signature.length + endMarker.length) {
-        throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Incomplete JPEG or PNG image');
-      }
-      const header = Buffer.alloc(signature.length);
-      const footer = Buffer.alloc(endMarker.length);
-      const image = await open(file.path);
-      try {
-        await image.read(header, 0, header.length, 0);
-        await image.read(footer, 0, footer.length, file.size - footer.length);
-      } finally {
-        await image.close();
-      }
-
-      if (!header.equals(signature) || !footer.equals(endMarker)) {
-        throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Only JPEG and PNG images are supported');
-      }
-
-      // The upload stays at its temporary path until the controller uses it.
-      file.filename = `${file.filename.slice(1)}.${fileExtension === 'jpeg' ? 'jpg' : fileExtension}`;
+      await UploadFileMiddleware.validateImage(file);
     } catch (error) {
       await this.removeFile(file.path);
       throw error;
@@ -103,7 +68,49 @@ export class UploadFileMiddleware implements Middleware {
     next();
   }
 
+  private receiveFile(req: Request, res: Response): Promise<void> {
+    return new Promise<void>((resolve, reject) => {
+      this.upload(req, res, (error?: unknown) => {
+        if (error) {
+          reject(new HttpError(StatusCodes.BAD_REQUEST, 'Expected one image in a multipart request'));
+          return;
+        }
+        resolve();
+      });
+    });
+  }
+
+  private static async validateImage(file: Express.Multer.File): Promise<void> {
+    if (file.mimetype !== 'image/png' && file.mimetype !== 'image/jpeg') {
+      throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Only JPEG and PNG images are supported');
+    }
+
+    const {signature, endMarker} = IMAGE_FORMATS[file.mimetype];
+    const fileExtension = extension(file.mimetype);
+    if (!fileExtension || file.size <= signature.length + endMarker.length) {
+      throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Incomplete JPEG or PNG image');
+    }
+    const header = Buffer.alloc(signature.length);
+    const footer = Buffer.alloc(endMarker.length);
+    const image = await open(file.path);
+    try {
+      await image.read(header, 0, header.length, 0);
+      await image.read(footer, 0, footer.length, file.size - footer.length);
+    } finally {
+      await image.close();
+    }
+
+    if (!header.equals(signature) || !footer.equals(endMarker)) {
+      throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Only JPEG and PNG images are supported');
+    }
+    file.filename = `${file.filename.slice(1)}.${fileExtension === 'jpeg' ? 'jpg' : fileExtension}`;
+  }
+
   private async removeFile(path: string): Promise<void> {
-    await rm(path, {force: true}).catch((error: Error) => this.logger.error('Failed to remove unused upload', error));
+    try {
+      await rm(path, {force: true});
+    } catch (error) {
+      this.logger.error('Failed to remove unused upload', error instanceof Error ? error : new Error(String(error)));
+    }
   }
 }

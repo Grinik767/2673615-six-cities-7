@@ -1,9 +1,10 @@
-import {defaultClasses, getModelForClass, modelOptions, prop, Ref} from '@typegoose/typegoose';
+import {defaultClasses, modelOptions, prop, Ref} from '@typegoose/typegoose';
 import type {OfferEntity} from '../offer/offer.entity.js';
 import {Types} from 'mongoose';
 import {timingSafeEqual} from 'node:crypto';
 import {User} from '../../types/index.js';
 import {createSHA256} from '../../helpers/index.js';
+import {normalizeEmail} from './user-email.js';
 
 export interface UserEntity extends defaultClasses.Base {}
 
@@ -12,7 +13,7 @@ export class UserEntity extends defaultClasses.TimeStamps implements User {
   @prop({required: true})
   public name!: string;
 
-  @prop({required: true, unique: true})
+  @prop({required: true, unique: true, set: normalizeEmail})
   public email!: string;
 
   @prop()
@@ -41,5 +42,3 @@ export class UserEntity extends defaultClasses.TimeStamps implements User {
     return storedHash.length === passwordHash.length && timingSafeEqual(storedHash, passwordHash);
   }
 }
-
-export const UserModel = getModelForClass(UserEntity);

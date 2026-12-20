@@ -24,55 +24,55 @@ const App = (): JSX.Element => {
   }
 
   return (
-  <HistoryRouter history={history}>
-    <Routes>
-      <Route element={<Header />}>
-        <Route index element={<Main />} />
-        <Route path={`${AppRoute.Property}/:id`} element={<Property />} />
-        <Route
-          path={`${AppRoute.Property}/:id${AppRoute.Edit}`}
-          element={
-            <PrivateRoute restrictedFor={AuthorizationStatus.NoAuth} redirectTo={AppRoute.Login}>
-              <EditOffer />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path={AppRoute.Add}
-          element={
-            <PrivateRoute restrictedFor={AuthorizationStatus.NoAuth} redirectTo={AppRoute.Login}>
-              <AddOffer />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path={AppRoute.Favorites}
-          element={
-            <PrivateRoute restrictedFor={AuthorizationStatus.NoAuth} redirectTo={AppRoute.Login}>
-              <Favorites />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path={AppRoute.Login}
-          element={
-            <PrivateRoute restrictedFor={AuthorizationStatus.Auth} redirectTo={AppRoute.Root}>
-              <Login />
-            </PrivateRoute>
-          }
-        />
-        <Route
-          path={AppRoute.Register}
-          element={
-            <PrivateRoute restrictedFor={AuthorizationStatus.Auth} redirectTo={AppRoute.Root}>
-              <Register />
-            </PrivateRoute>
-          }
-        />
-      </Route>
-      <Route path="*" element={<NotFound />} />
-    </Routes>
-  </HistoryRouter>
+    <HistoryRouter history={history}>
+      <Routes>
+        <Route element={<Header />}>
+          <Route index element={<Main />} />
+          <Route path={`${AppRoute.Property}/:id`} element={<Property />} />
+          <Route
+            path={`${AppRoute.Property}/:id${AppRoute.Edit}`}
+            element={
+              <PrivateRoute restrictedFor={AuthorizationStatus.NoAuth} redirectTo={AppRoute.Login}>
+                <EditOffer />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path={AppRoute.Add}
+            element={
+              <PrivateRoute restrictedFor={AuthorizationStatus.NoAuth} redirectTo={AppRoute.Login}>
+                <AddOffer />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path={AppRoute.Favorites}
+            element={
+              <PrivateRoute restrictedFor={AuthorizationStatus.NoAuth} redirectTo={AppRoute.Login}>
+                <Favorites />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path={AppRoute.Login}
+            element={
+              <PrivateRoute restrictedFor={AuthorizationStatus.Auth} redirectTo={AppRoute.Root}>
+                <Login />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path={AppRoute.Register}
+            element={
+              <PrivateRoute restrictedFor={AuthorizationStatus.Auth} redirectTo={AppRoute.Root}>
+                <Register />
+              </PrivateRoute>
+            }
+          />
+        </Route>
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </HistoryRouter>
   );
 };
 
