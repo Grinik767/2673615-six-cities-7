@@ -24,7 +24,12 @@ export const UPLOAD_PATH = '/upload';
 export class UploadFileMiddleware implements Middleware {
   private readonly upload;
 
-  constructor(uploadDirectory: string, fieldName: string, private readonly logger: Logger) {
+  constructor(
+    uploadDirectory: string,
+    private readonly fieldName: string,
+    private readonly logger: Logger,
+    private readonly options: {required?: boolean} = {},
+  ) {
     const storage = multer.diskStorage({
       destination: uploadDirectory,
       filename: (_req, _file, callback) => callback(null, `.${nanoid()}`),
@@ -43,10 +48,20 @@ export class UploadFileMiddleware implements Middleware {
       });
     });
     const file = req.file;
+    const hasTextField = Object.prototype.hasOwnProperty.call(req.body ?? {}, this.fieldName);
     if (!file) {
-      throw new HttpError(StatusCodes.BAD_REQUEST, 'Avatar is required');
+      if (this.options.required === false && !hasTextField) {
+        next();
+        return;
+      }
+
+      throw new HttpError(StatusCodes.BAD_REQUEST, hasTextField ? 'Avatar must be a file' : 'Avatar is required');
     }
     try {
+      if (hasTextField) {
+        throw new HttpError(StatusCodes.BAD_REQUEST, 'Avatar must be a single file');
+      }
+
       if (file.mimetype !== 'image/png' && file.mimetype !== 'image/jpeg') {
         throw new HttpError(StatusCodes.UNSUPPORTED_MEDIA_TYPE, 'Only JPEG and PNG images are supported');
       }

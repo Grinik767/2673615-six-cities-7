@@ -1,3 +1,4 @@
+import {isUri} from '../../helpers/uri.js';
 import {AMENITIES as amenities, Amenity, CITIES as cities, City, HOUSING_TYPES as housingTypes, HousingType, Offer} from '../../types/index.js';
 
 function numberInRange(value: string, name: string, min: number, max: number, integer = false): number {
@@ -37,8 +38,14 @@ export function parseOffer(line: string): Offer {
   }
   const photoList = images.split(';');
   const selectedAmenities = amenityList.split(';') as Amenity[];
-  if (photoList.length !== 6 || photoList.some((item) => !item) || selectedAmenities.length === 0 || selectedAmenities.some((item) => !amenities.includes(item))) {
-    throw new Error('Некорректный список фотографий или удобств');
+  if (!isUri(previewImage)) {
+    throw new Error('Некорректная ссылка на превью');
+  }
+  if (photoList.length !== 6 || !photoList.every(isUri)) {
+    throw new Error('Ожидалось шесть корректных ссылок на фотографии');
+  }
+  if (selectedAmenities.some((item) => !amenities.includes(item))) {
+    throw new Error('Некорректный список удобств');
   }
   if (!/^\d(?:[.,]\d)?$/.test(rating)) {
     throw new Error(`Некорректный рейтинг: ${rating}`);
@@ -48,7 +55,7 @@ export function parseOffer(line: string): Offer {
     isPremium: booleanValue(premium), isFavorite: booleanValue(favorite),
     rating: numberInRange(rating.replace(',', '.'), 'rating', 1, 5), housingType: housingType as HousingType,
     rooms: numberInRange(rooms, 'rooms', 1, 8, true), guests: numberInRange(guests, 'guests', 1, 10, true),
-    price: numberInRange(price, 'price', 100, 100000, true), amenities: selectedAmenities,
+    price: numberInRange(price, 'price', 100, 100000), amenities: selectedAmenities,
     author: authorEmail,
     commentCount: 0,
     coordinates: {latitude: numberInRange(latitude, 'latitude', -90, 90), longitude: numberInRange(longitude, 'longitude', -180, 180)},

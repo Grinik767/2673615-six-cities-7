@@ -29,14 +29,23 @@ paths:
         Регистрация доступна анонимным клиентам.
         Email уникален.
         Пароль хранится в виде хеша и не возвращается в ответе.
-        Аватар можно загрузить отдельным запросом после регистрации.
+        Аватар можно передать файлом при регистрации или загрузить отдельным запросом после неё.
         До загрузки аватара возвращается изображение по умолчанию.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/createUser'
+              allOf:
+                - $ref: '#/components/schemas/createUser'
+                - properties:
+                    avatar: false
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/createUserWithAvatar'
+            encoding:
+              avatar:
+                contentType: image/jpeg, image/png
       responses:
         '201':
           description: Пользователь зарегистрирован. Объект пользователя без пароля.
@@ -56,6 +65,12 @@ paths:
                 $ref: '#/components/schemas/error'
         '409':
           description: Пользователь с таким email уже существует.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+        '415':
+          description: Поддерживаются только изображения в формате .jpg и .png.
           content:
             application/json:
               schema:
@@ -486,6 +501,14 @@ components:
         type:
           $ref: '#/components/schemas/userType'
 
+    createUserWithAvatar:
+      allOf:
+        - $ref: '#/components/schemas/createUser'
+        - type: object
+          properties:
+            avatar:
+              $ref: '#/components/schemas/uploadAvatar/properties/avatar'
+
     loginUser:
       type: object
       required: [email, password]
@@ -531,7 +554,7 @@ components:
         avatar:
           type: string
           description: Ссылка на аватар. Если аватар не загружен, возвращается изображение по умолчанию.
-          example: /static/default-avatar.png
+          example: /static/default-avatar.jpg
         type:
           $ref: '#/components/schemas/userType'
 
@@ -716,11 +739,24 @@ components:
             - coordinates
 
     updateOffer:
-      description: Передаются только изменяемые поля предложения. Все поля необязательные, но запрос не должен быть пустым.
+      description: Запрос должен содержать хотя бы одно изменяемое поле предложения. Неизвестные поля игнорируются.
       allOf:
         - $ref: '#/components/schemas/offerFields'
-        - type: object
-          minProperties: 1
+      anyOf:
+        - required: [title]
+        - required: [description]
+        - required: [publicationDate]
+        - required: [city]
+        - required: [previewImage]
+        - required: [images]
+        - required: [isPremium]
+        - required: [rating]
+        - required: [housingType]
+        - required: [rooms]
+        - required: [guests]
+        - required: [price]
+        - required: [amenities]
+        - required: [coordinates]
 
     offerRating:
       type: number

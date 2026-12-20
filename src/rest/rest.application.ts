@@ -43,7 +43,7 @@ export class RestApplication {
     this.server.use(express.json());
     this.server.use(UPLOAD_PATH, express.static(this.config.get('UPLOAD_DIRECTORY')));
     this.server.get(DEFAULT_AVATAR_PATH, (_req, res) => {
-      res.sendFile(fileURLToPath(new URL('../../markup/img/avatar.svg', import.meta.url)));
+      res.sendFile(fileURLToPath(new URL('../../markup/img/avatar-max.jpg', import.meta.url)));
     });
     const parseToken = new ParseTokenMiddleware(this.config.get('JWT_SECRET'));
     this.server.use(asyncHandler(parseToken.execute.bind(parseToken)));
