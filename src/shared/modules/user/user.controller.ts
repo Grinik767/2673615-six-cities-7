@@ -1,5 +1,6 @@
 import {inject, injectable} from 'inversify';
-import {Response} from 'express';
+import {NextFunction, Request, Response} from 'express';
+import {mongo} from 'mongoose';
 import {StatusCodes} from 'http-status-codes';
 import {rename, rm} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -29,12 +30,16 @@ export class UserController extends BaseController {
     @inject(Component.AuthService) private readonly authService: AuthService,
   ) {
     super(logger);
-    const privateRoute = new PrivateRouteMiddleware();
+    const privateRoute = new PrivateRouteMiddleware(userService);
     this.addRoute({
       path: '/register',
       method: HttpMethod.Post,
       handler: this.create,
-      middlewares: [new ValidateDtoMiddleware(CreateUserDto)],
+      middlewares: [
+        {execute: this.requireAnonymous.bind(this)},
+        new UploadFileMiddleware(this.config.get('UPLOAD_DIRECTORY'), 'avatar', logger, {required: false}),
+        new ValidateDtoMiddleware(CreateUserDto),
+      ],
     });
     this.addRoute({
       path: '/login',
@@ -54,13 +59,32 @@ export class UserController extends BaseController {
     });
   }
 
-  public async create({body}: CreateUserRequest, res: Response): Promise<void> {
-    if (await this.userService.findByEmail(body.email)) {
-      throw new HttpError(StatusCodes.CONFLICT, `User with email «${body.email}» exists.`, 'UserController');
+  private async requireAnonymous({tokenPayload}: Request, _res: Response, next: NextFunction): Promise<void> {
+    if (tokenPayload && await this.userService.exists(tokenPayload.id)) {
+      throw new HttpError(StatusCodes.FORBIDDEN, 'Registration is only available to anonymous clients', 'UserController');
     }
 
-    const user = await this.userService.create(body, this.config.get('SALT'));
-    this.created(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
+    next();
+  }
+
+  public async create({body, file}: CreateUserRequest, res: Response): Promise<void> {
+    if (res.destroyed) {
+      return;
+    }
+
+    try {
+      const salt = this.config.get('SALT');
+      const user = file
+        ? await this.saveAvatar(file, (avatar) => this.userService.create({...body, avatar}, salt))
+        : await this.userService.create(body, salt);
+      this.created(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
+    } catch (error) {
+      if (error instanceof mongo.MongoServerError && error.code === 11000) {
+        throw new HttpError(StatusCodes.CONFLICT, 'User with this email already exists', 'UserController');
+      }
+
+      throw error;
+    }
   }
 
   public async login({body}: LoginUserRequest, res: Response): Promise<void> {
@@ -87,14 +111,20 @@ export class UserController extends BaseController {
       return;
     }
 
+    const user = await this.saveAvatar(file, async (avatar) =>
+      this.requireDocument(await this.userService.updateById(tokenPayload.id, {avatar}), 'User')
+    );
+    this.ok(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
+  }
+
+  private async saveAvatar<T>(file: Express.Multer.File, saveUser: (avatar: string) => Promise<T>): Promise<T> {
     const avatarPath = join(file.destination, file.filename);
     await rename(file.path, avatarPath);
-    const user = await this.userService.updateById(tokenPayload.id, {avatar: `${UPLOAD_PATH}/${file.filename}`})
-      .then((result) => this.requireDocument(result, 'User'))
-      .catch(async (error: unknown) => {
-        await rm(avatarPath, {force: true}).catch((cleanupError: Error) => this.logger.error('Failed to remove unused avatar', cleanupError));
-        throw error;
-      });
-    this.ok(res, fillDTO(UserRdo, user.toObject({virtuals: true})));
+    try {
+      return await saveUser(`${UPLOAD_PATH}/${file.filename}`);
+    } catch (error) {
+      await rm(avatarPath, {force: true}).catch((cleanupError: Error) => this.logger.error('Failed to remove unused avatar', cleanupError));
+      throw error;
+    }
   }
 }

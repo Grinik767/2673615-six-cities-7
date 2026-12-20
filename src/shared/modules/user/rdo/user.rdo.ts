@@ -1,7 +1,7 @@
 import {Expose, Transform} from 'class-transformer';
 import {User} from '../../../types/index.js';
 
-export const DEFAULT_AVATAR_PATH = '/static/default-avatar.png';
+export const DEFAULT_AVATAR_PATH = '/static/default-avatar.jpg';
 
 export class UserRdo {
   @Expose()

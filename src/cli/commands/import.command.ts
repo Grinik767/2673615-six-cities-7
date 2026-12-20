@@ -1,7 +1,9 @@
 import chalk from 'chalk';
 import {LineProcessedCallback, TSVFileReader} from '../../shared/libs/file-reader/index.js';
 import {parseOffer} from '../../shared/libs/file-reader/offer-parser.js';
-import {getErrorMessage} from '../../shared/helpers/index.js';
+import {getErrorMessage, getMongoURI} from '../../shared/helpers/index.js';
+import {configImportSchema} from '../../shared/libs/config/rest.schema.js';
+import {loadEnvironment} from '../../shared/libs/config/load-environment.js';
 import {Command} from './command.interface.js';
 import {MongoDatabaseClient} from '../../shared/libs/database-client/index.js';
 import {PinoLogger} from '../../shared/libs/logger/index.js';
@@ -41,12 +43,14 @@ export class ImportCommand implements Command {
   }
 
   public async execute(...parameters: string[]): Promise<void> {
-    const [filename, uri, salt] = parameters;
-    if (parameters.length !== 3 || !filename?.trim() || !uri?.trim() || !salt?.trim()) {
-      throw new Error('Укажите TSV-файл, URI MongoDB и соль: --import <filepath> <mongodb-uri> <salt>');
+    const [filename] = parameters;
+    if (parameters.length !== 1 || !filename?.trim()) {
+      throw new Error('Укажите TSV-файл: --import <filepath>');
     }
+    const {DB_USER, DB_PASSWORD, DB_HOST, DB_PORT, DB_NAME, SALT} = loadEnvironment(configImportSchema);
+    const uri = getMongoURI(DB_USER, DB_PASSWORD, DB_HOST, DB_PORT, DB_NAME);
     const fileReader = new TSVFileReader(filename);
-    fileReader.on('line', this.onLine.bind(this, salt));
+    fileReader.on('line', this.onLine.bind(this, SALT));
     fileReader.on('end', this.onComplete.bind(this));
     try {
       await this.databaseClient.connect(uri);

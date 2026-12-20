@@ -26,16 +26,26 @@ paths:
       summary: Регистрация пользователя
       operationId: registerUser
       description: |-
+        Регистрация доступна анонимным клиентам.
         Email уникален.
         Пароль хранится в виде хеша и не возвращается в ответе.
-        Аватар можно загрузить отдельным запросом после регистрации.
+        Аватар можно передать файлом при регистрации или загрузить отдельным запросом после неё.
         До загрузки аватара возвращается изображение по умолчанию.
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/createUser'
+              allOf:
+                - $ref: '#/components/schemas/createUser'
+                - properties:
+                    avatar: false
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/createUserWithAvatar'
+            encoding:
+              avatar:
+                contentType: image/jpeg, image/png
       responses:
         '201':
           description: Пользователь зарегистрирован. Объект пользователя без пароля.
@@ -45,8 +55,22 @@ paths:
                 $ref: '#/components/schemas/user'
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
+        '403':
+          description: Клиент уже авторизован.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
         '409':
           description: Пользователь с таким email уже существует.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
+        '415':
+          description: Поддерживаются только изображения в формате .jpg и .png.
           content:
             application/json:
               schema:
@@ -477,6 +501,14 @@ components:
         type:
           $ref: '#/components/schemas/userType'
 
+    createUserWithAvatar:
+      allOf:
+        - $ref: '#/components/schemas/createUser'
+        - type: object
+          properties:
+            avatar:
+              $ref: '#/components/schemas/uploadAvatar/properties/avatar'
+
     loginUser:
       type: object
       required: [email, password]
@@ -522,7 +554,7 @@ components:
         avatar:
           type: string
           description: Ссылка на аватар. Если аватар не загружен, возвращается изображение по умолчанию.
-          example: /static/default-avatar.png
+          example: /static/default-avatar.jpg
         type:
           $ref: '#/components/schemas/userType'
 
@@ -618,13 +650,8 @@ components:
           type: boolean
           example: true
         rating:
-          type: number
-          minimum: 0
-          maximum: 5
-          multipleOf: 0.1
-          readOnly: true
-          description: Средняя оценка по всем комментариям, округлённая до одного знака. До первого комментария — 0.
-          example: 4.5
+          $ref: '#/components/schemas/offerRating'
+          description: При добавлении комментария обновляется по средней оценке всех комментариев с округлением до одного знака.
         commentCount:
           type: integer
           minimum: 0
@@ -665,6 +692,8 @@ components:
             - https://example.com/apartment-6.jpg
         isPremium:
           $ref: '#/components/schemas/offerPreview/properties/isPremium'
+        rating:
+          $ref: '#/components/schemas/offerRating'
         housingType:
           $ref: '#/components/schemas/housingType'
         rooms:
@@ -701,6 +730,7 @@ components:
             - previewImage
             - images
             - isPremium
+            - rating
             - housingType
             - rooms
             - guests
@@ -709,11 +739,31 @@ components:
             - coordinates
 
     updateOffer:
-      description: Передаются только изменяемые поля предложения. Все поля необязательные, но запрос не должен быть пустым.
+      description: Запрос должен содержать хотя бы одно изменяемое поле предложения. Неизвестные поля игнорируются.
       allOf:
         - $ref: '#/components/schemas/offerFields'
-        - type: object
-          minProperties: 1
+      anyOf:
+        - required: [title]
+        - required: [description]
+        - required: [publicationDate]
+        - required: [city]
+        - required: [previewImage]
+        - required: [images]
+        - required: [isPremium]
+        - required: [rating]
+        - required: [housingType]
+        - required: [rooms]
+        - required: [guests]
+        - required: [price]
+        - required: [amenities]
+        - required: [coordinates]
+
+    offerRating:
+      type: number
+      minimum: 1
+      maximum: 5
+      multipleOf: 0.1
+      example: 4.5
 
     offer:
       allOf:

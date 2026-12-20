@@ -4,26 +4,13 @@ import {
   IsIn, IsInt, IsNumber, IsObject, IsString, Length, Matches, Max, Min, ValidateBy, ValidateNested,
   ValidationOptions,
 } from 'class-validator';
+import {isUri} from '../../../helpers/uri.js';
 import {AMENITIES, Amenity, CITIES, City, Coordinates, HOUSING_TYPES, HousingType} from '../../../types/index.js';
-
-const URI_CHARACTERS = /^(?:[a-z\d_.~:/?#[\]@!$&'()*+,;=-]|%[a-f\d]{2})+$/i;
 
 function IsUri(options?: ValidationOptions): PropertyDecorator {
   return ValidateBy({
     name: 'isUri',
-    validator: {
-      validate(value: unknown): boolean {
-        if (typeof value !== 'string' || !URI_CHARACTERS.test(value) || /\s/.test(value)) {
-          return false;
-        }
-        try {
-          new URL(value);
-          return true;
-        } catch {
-          return false;
-        }
-      },
-    },
+    validator: {validate: isUri},
   }, options);
 }
 
@@ -69,6 +56,16 @@ export class OfferFieldsDto {
 
   @IsBoolean()
   public isPremium?: boolean;
+
+  @ValidateBy({
+    name: 'isRoundedRating',
+    validator: {
+      validate: (value: unknown) => typeof value === 'number' && Number.isInteger(value * 10),
+    },
+  })
+  @Min(1)
+  @Max(5)
+  public rating?: number;
 
   @IsIn(HOUSING_TYPES)
   public housingType?: HousingType;
