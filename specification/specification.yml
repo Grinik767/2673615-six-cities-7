@@ -26,6 +26,7 @@ paths:
       summary: Регистрация пользователя
       operationId: registerUser
       description: |-
+        Регистрация доступна анонимным клиентам.
         Email уникален.
         Пароль хранится в виде хеша и не возвращается в ответе.
         Аватар можно загрузить отдельным запросом после регистрации.
@@ -45,6 +46,14 @@ paths:
                 $ref: '#/components/schemas/user'
         '400':
           $ref: '#/components/responses/validationError'
+        '401':
+          $ref: '#/components/responses/unauthorized'
+        '403':
+          description: Клиент уже авторизован.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/error'
         '409':
           description: Пользователь с таким email уже существует.
           content:
@@ -618,13 +627,8 @@ components:
           type: boolean
           example: true
         rating:
-          type: number
-          minimum: 0
-          maximum: 5
-          multipleOf: 0.1
-          readOnly: true
-          description: Средняя оценка по всем комментариям, округлённая до одного знака. До первого комментария — 0.
-          example: 4.5
+          $ref: '#/components/schemas/offerRating'
+          description: При добавлении комментария обновляется по средней оценке всех комментариев с округлением до одного знака.
         commentCount:
           type: integer
           minimum: 0
@@ -665,6 +669,8 @@ components:
             - https://example.com/apartment-6.jpg
         isPremium:
           $ref: '#/components/schemas/offerPreview/properties/isPremium'
+        rating:
+          $ref: '#/components/schemas/offerRating'
         housingType:
           $ref: '#/components/schemas/housingType'
         rooms:
@@ -701,6 +707,7 @@ components:
             - previewImage
             - images
             - isPremium
+            - rating
             - housingType
             - rooms
             - guests
@@ -714,6 +721,13 @@ components:
         - $ref: '#/components/schemas/offerFields'
         - type: object
           minProperties: 1
+
+    offerRating:
+      type: number
+      minimum: 1
+      maximum: 5
+      multipleOf: 0.1
+      example: 4.5
 
     offer:
       allOf:

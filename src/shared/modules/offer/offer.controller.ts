@@ -25,7 +25,7 @@ export class OfferController extends BaseController {
     @inject(Component.UserService) private readonly userService: UserService,
   ) {
     super(logger);
-    const privateRoute = new PrivateRouteMiddleware();
+    const privateRoute = new PrivateRouteMiddleware(userService);
     const validateOfferId = new ValidateObjectIdMiddleware('offerId');
     const offerExists = new DocumentExistsMiddleware(offerService, 'Offer', 'offerId');
     this.addRoute({
@@ -55,8 +55,8 @@ export class OfferController extends BaseController {
       middlewares: [privateRoute, validateOfferId, new ValidateDtoMiddleware(UpdateOfferDto, {partial: true}), offerExists],
     });
     this.addRoute({path: '/:offerId', method: HttpMethod.Delete, handler: this.delete, middlewares: [privateRoute, validateOfferId, offerExists]});
-    this.addRoute({path: '/:offerId/favorite', method: HttpMethod.Post, handler: this.addFavorite, middlewares: [privateRoute, validateOfferId, offerExists]});
-    this.addRoute({path: '/:offerId/favorite', method: HttpMethod.Delete, handler: this.removeFavorite, middlewares: [privateRoute, validateOfferId, offerExists]});
+    this.addRoute({path: '/:offerId/favorite', method: HttpMethod.Post, handler: this.addFavorite, middlewares: [privateRoute, validateOfferId]});
+    this.addRoute({path: '/:offerId/favorite', method: HttpMethod.Delete, handler: this.removeFavorite, middlewares: [privateRoute, validateOfferId]});
   }
 
   public async index({query, tokenPayload}: Request<RequestParams, RequestBody, unknown, OfferQueryDto>, res: Response): Promise<void> {
@@ -133,8 +133,8 @@ export class OfferController extends BaseController {
   }
 
   private async findFavoriteIds(userId?: string): Promise<Set<string>> {
-    const user = userId ? await this.userService.findById(userId) : null;
-    return new Set(user?.favorites?.map(String));
+    const ids = userId ? await this.userService.findFavoriteIds(userId) : [];
+    return new Set(ids);
   }
 
   private async requireAuthor(offerId: string, userId: string): Promise<void> {

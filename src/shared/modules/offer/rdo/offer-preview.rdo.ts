@@ -31,6 +31,7 @@ export class OfferPreviewRdo {
   public isPremium!: boolean;
 
   @Expose()
+  @Transform(({value}) => value === 0 || value === undefined ? 1 : value)
   public rating!: number;
 
   @Expose()

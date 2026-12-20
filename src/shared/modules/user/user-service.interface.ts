@@ -13,5 +13,6 @@ export interface UserService extends DocumentExists {
   findOrCreate(dto: CreateUserDto, salt: string): Promise<DocumentType<UserEntity>>;
   updateById(id: string, dto: UpdateUserDto): Promise<DocumentType<UserEntity> | null>;
   findFavorites(id: string): Promise<DocumentType<OfferEntity>[]>;
+  findFavoriteIds(id: string): Promise<string[]>;
   updateFavorite(id: string, dto: UpdateFavoriteDto): Promise<DocumentType<UserEntity> | null>;
 }

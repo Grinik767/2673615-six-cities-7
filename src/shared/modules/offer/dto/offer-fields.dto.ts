@@ -70,6 +70,16 @@ export class OfferFieldsDto {
   @IsBoolean()
   public isPremium?: boolean;
 
+  @ValidateBy({
+    name: 'isRoundedRating',
+    validator: {
+      validate: (value: unknown) => typeof value === 'number' && Number.isInteger(value * 10),
+    },
+  })
+  @Min(1)
+  @Max(5)
+  public rating?: number;
+
   @IsIn(HOUSING_TYPES)
   public housingType?: HousingType;
 

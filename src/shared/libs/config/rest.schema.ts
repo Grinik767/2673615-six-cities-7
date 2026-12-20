@@ -15,13 +15,9 @@ export type RestSchema = {
   UPLOAD_DIRECTORY: string;
 };
 
-export const configRestSchema: convict.Schema<RestSchema> = {
-  PORT: {
-    doc: 'Port for incoming connections',
-    format: 'port',
-    env: 'PORT',
-    default: null,
-  },
+type ImportSchema = Pick<RestSchema, 'DB_HOST' | 'DB_PORT' | 'DB_NAME' | 'DB_USER' | 'DB_PASSWORD' | 'SALT'>;
+
+export const configImportSchema: convict.Schema<ImportSchema> = {
   DB_HOST: {
     doc: 'IP address of the database server',
     format: 'ipaddress',
@@ -32,13 +28,13 @@ export const configRestSchema: convict.Schema<RestSchema> = {
     doc: 'MongoDB port',
     format: 'port',
     env: 'DB_PORT',
-    default: 27017
+    default: null,
   },
   DB_NAME: {
     doc: 'Database name',
     format: String,
     env: 'DB_NAME',
-    default: 'six-cities'
+    default: null,
   },
   DB_USER: {
     doc: 'MongoDB username',
@@ -56,22 +52,24 @@ export const configRestSchema: convict.Schema<RestSchema> = {
   },
   SALT: {
     doc: 'Salt for password hashing',
-    format: (value: unknown): void => {
-      if (typeof value !== 'string' || value.trim().length === 0) {
-        throw new Error('SALT must be a non-empty string');
-      }
-    },
+    format: String,
     env: 'SALT',
     default: null,
     sensitive: true,
   },
+};
+
+export const configRestSchema: convict.Schema<RestSchema> = {
+  ...configImportSchema,
+  PORT: {
+    doc: 'Port for incoming connections',
+    format: 'port',
+    env: 'PORT',
+    default: null,
+  },
   JWT_SECRET: {
     doc: 'Secret for signing JWT',
-    format: (value: unknown): void => {
-      if (typeof value !== 'string' || value.trim().length === 0) {
-        throw new Error('JWT_SECRET must be a non-empty string');
-      }
-    },
+    format: String,
     env: 'JWT_SECRET',
     default: null,
     sensitive: true,
@@ -80,6 +78,6 @@ export const configRestSchema: convict.Schema<RestSchema> = {
     doc: 'Directory for uploaded files',
     format: String,
     env: 'UPLOAD_DIRECTORY',
-    default: 'upload',
+    default: null,
   },
 };

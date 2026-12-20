@@ -58,6 +58,11 @@ export class DefaultUserService implements UserService {
     return user?.favorites ?? [];
   }
 
+  public async findFavoriteIds(id: string): Promise<string[]> {
+    const user = await this.userModel.findById(id).select('favorites').lean().exec();
+    return user?.favorites?.map(String) ?? [];
+  }
+
   public async updateFavorite(id: string, dto: UpdateFavoriteDto): Promise<DocumentType<UserEntity> | null> {
     if (dto.isFavorite && !await this.offerModel.exists({_id: dto.offerId})) {
       return null;

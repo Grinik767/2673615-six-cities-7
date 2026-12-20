@@ -21,7 +21,7 @@ export class DefaultOfferService implements OfferService {
   ) {}
 
   public async create(dto: CreateOfferData): Promise<DocumentType<OfferEntity>> {
-    const result = await this.offerModel.create({...dto, rating: 0, commentCount: 0});
+    const result = await this.offerModel.create({...dto, commentCount: 0});
     this.logger.info(`New offer created: ${result.id}`);
     return result.populate('author');
   }
@@ -55,6 +55,7 @@ export class DefaultOfferService implements OfferService {
       previewImage: dto.previewImage,
       images: dto.images,
       isPremium: dto.isPremium,
+      rating: dto.rating,
       housingType: dto.housingType,
       rooms: dto.rooms,
       guests: dto.guests,
@@ -88,13 +89,30 @@ export class DefaultOfferService implements OfferService {
   }
 
   public async updateCommentStats(id: string): Promise<DocumentType<OfferEntity> | null> {
-    const [stats] = await this.commentModel.aggregate<{rating: number; count: number}>([
-      {$match: {offerId: new Types.ObjectId(id)}},
-      {$group: {_id: '$offerId', rating: {$avg: '$rating'}, count: {$sum: 1}}},
-    ]).exec();
-    const update = stats
-      ? {rating: Math.round(stats.rating * RATING_PRECISION) / RATING_PRECISION, commentCount: stats.count}
-      : {rating: 0, commentCount: 0};
-    return this.offerModel.findByIdAndUpdate(id, {$set: update}, {new: true}).exec();
+    const offerId = new Types.ObjectId(id);
+    for (;;) {
+      const current = await this.offerModel.findById(offerId).select('commentCount').lean().exec();
+      if (!current) {
+        return null;
+      }
+
+      const [stats] = await this.commentModel.aggregate<{rating: number; count: number}>([
+        {$match: {offerId}},
+        {$group: {_id: '$offerId', rating: {$avg: '$rating'}, count: {$sum: 1}}},
+      ]).exec();
+      const update = stats
+        ? {rating: Math.round(stats.rating * RATING_PRECISION) / RATING_PRECISION, commentCount: stats.count}
+        : {commentCount: 0};
+
+      // Recompute if another request updated the count during aggregation.
+      const result = await this.offerModel.findOneAndUpdate(
+        {_id: offerId, commentCount: current.commentCount ?? {$exists: false}},
+        {$set: update},
+        {new: true},
+      ).exec();
+      if (result) {
+        return result;
+      }
+    }
   }
 }
