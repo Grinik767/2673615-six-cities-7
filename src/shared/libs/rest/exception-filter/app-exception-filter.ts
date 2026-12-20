@@ -11,25 +11,34 @@ import {ExceptionFilter} from './exception-filter.interface.js';
 export class AppExceptionFilter implements ExceptionFilter {
   constructor(@inject(Component.Logger) private readonly logger: Logger) {}
 
-  public catch(error: Error, req: Request, res: Response, next: NextFunction): void {
-    this.logger.error(`${req.method} ${req.originalUrl}: ${error.message}`, error);
+  public handle(error: unknown, req: Request, res: Response, next: NextFunction): void {
+    const {statusCode, message} = AppExceptionFilter.describe(error);
+    const logMessage = `Request failed: ${req.method} HTTP ${statusCode}`;
+    if (statusCode < StatusCodes.INTERNAL_SERVER_ERROR) {
+      this.logger.warn(logMessage);
+    } else {
+      this.logger.error(logMessage, new Error('Internal server error'));
+    }
 
     if (res.headersSent) {
-      next(error);
+      next(new Error('Request failed after headers were sent'));
       return;
     }
 
+    res.status(statusCode).json(createErrorObject(message));
+  }
+
+  private static describe(error: unknown): {statusCode: number; message: string} {
     if (error instanceof HttpError) {
-      res.status(error.httpStatusCode).json(createErrorObject(error.message));
-      return;
+      return {statusCode: error.httpStatusCode, message: error.message};
     }
 
-    // express.json() forwards parsing and body-size errors with an HTTP status.
-    if ('status' in error && typeof error.status === 'number' && error.status >= 400 && error.status < 500) {
-      res.status(error.status).json(createErrorObject(error.message));
-      return;
+    // The parser error can contain the request body and a message quoting its contents.
+    if (typeof error === 'object' && error !== null && 'status' in error &&
+      typeof error.status === 'number' && Number.isInteger(error.status) &&
+      error.status >= StatusCodes.BAD_REQUEST && error.status < StatusCodes.INTERNAL_SERVER_ERROR) {
+      return {statusCode: error.status, message: 'Invalid request body'};
     }
-
-    res.status(StatusCodes.INTERNAL_SERVER_ERROR).json(createErrorObject('Internal server error'));
+    return {statusCode: StatusCodes.INTERNAL_SERVER_ERROR, message: 'Internal server error'};
   }
 }

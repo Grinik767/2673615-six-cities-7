@@ -8,7 +8,7 @@ import {isUri} from '../../../helpers/uri.js';
 import {AMENITIES, Amenity, CITIES, City, Coordinates, HOUSING_TYPES, HousingType} from '../../../types/index.js';
 import {OFFER_LIMITS} from '../../../types/offer-limits.js';
 
-function IsUri(options?: ValidationOptions): PropertyDecorator {
+function validateUri(options?: ValidationOptions): PropertyDecorator {
   return ValidateBy({
     name: 'isUri',
     validator: {validate: isUri},
@@ -46,13 +46,13 @@ export class OfferFieldsDto {
   @IsIn(CITIES)
   public city?: City;
 
-  @IsUri()
+  @validateUri()
   public previewImage?: string;
 
   @IsArray()
   @ArrayMinSize(OFFER_LIMITS.photos)
   @ArrayMaxSize(OFFER_LIMITS.photos)
-  @IsUri({each: true})
+  @validateUri({each: true})
   public images?: string[];
 
   @IsBoolean()

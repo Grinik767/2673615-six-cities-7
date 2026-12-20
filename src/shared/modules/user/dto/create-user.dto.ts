@@ -1,9 +1,14 @@
 import {IsEmail, IsIn, IsString, Length} from 'class-validator';
 import {User} from '../../../types/index.js';
 
+const USER_LIMITS = {
+  name: {minimum: 1, maximum: 15},
+  password: {minimum: 6, maximum: 12},
+} as const;
+
 export class CreateUserDto implements User {
   @IsString()
-  @Length(1, 15)
+  @Length(USER_LIMITS.name.minimum, USER_LIMITS.name.maximum)
   public name!: string;
 
   @IsEmail()
@@ -12,7 +17,7 @@ export class CreateUserDto implements User {
   public avatar?: string;
 
   @IsString()
-  @Length(6, 12)
+  @Length(USER_LIMITS.password.minimum, USER_LIMITS.password.maximum)
   public password!: string;
 
   @IsIn(['regular', 'pro'])

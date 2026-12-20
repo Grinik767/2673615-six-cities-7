@@ -64,7 +64,7 @@ export class RestApplication {
     this.server.use((req, _res, next) => {
       next(new HttpError(StatusCodes.NOT_FOUND, `Route ${req.method} ${req.path} not found`));
     });
-    this.server.use(this.appExceptionFilter.catch.bind(this.appExceptionFilter));
+    this.server.use(this.appExceptionFilter.handle.bind(this.appExceptionFilter));
   }
 
   private async initServer(): Promise<void> {
